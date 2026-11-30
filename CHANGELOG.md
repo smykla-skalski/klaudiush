@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.23](https://github.com/smykla-skalski/klaudiush/compare/v1.44.22...v1.44.23) (2026-11-30)
+
+### Bug Fixes
+
+* **deps:** update module github.com/bmatcuk/doublestar/v4 to v4.10.7 ([#994](https://github.com/smykla-skalski/klaudiush/issues/994)) ([7b1d9b8](https://github.com/smykla-skalski/klaudiush/commit/7b1d9b8df197ee4740f632a450e74cf99506210f))
+
 ## [1.44.22](https://github.com/smykla-skalski/klaudiush/compare/v1.44.21...v1.44.22) (2026-11-29)
 
 ### Bug Fixes
