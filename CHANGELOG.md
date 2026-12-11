@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.27](https://github.com/smykla-skalski/klaudiush/compare/v1.44.26...v1.44.27) (2026-12-11)
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#1012](https://github.com/smykla-skalski/klaudiush/issues/1012)) ([111acde](https://github.com/smykla-skalski/klaudiush/commit/111acde3b66d23bd42a0ce14ccab652246e172b1))
+
 ## [1.44.26](https://github.com/smykla-skalski/klaudiush/compare/v1.44.25...v1.44.26) (2026-12-10)
 
 ### Bug Fixes
