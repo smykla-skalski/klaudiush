@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.28](https://github.com/smykla-skalski/klaudiush/compare/v1.44.27...v1.44.28) (2026-12-15)
+
+### Bug Fixes
+
+* **deps:** update module github.com/go-git/go-git/v6 to v6.0.0-beta.2 ([#1020](https://github.com/smykla-skalski/klaudiush/issues/1020)) ([8142ddc](https://github.com/smykla-skalski/klaudiush/commit/8142ddcafba56719c02347f3a83c60232d8cf545))
+
 ## [1.44.27](https://github.com/smykla-skalski/klaudiush/compare/v1.44.26...v1.44.27) (2026-12-11)
 
 ### Bug Fixes
