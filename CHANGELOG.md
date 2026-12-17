@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.29](https://github.com/smykla-skalski/klaudiush/compare/v1.44.28...v1.44.29) (2026-12-17)
+
+### Bug Fixes
+
+* **deps:** update module github.com/mattn/go-runewidth to v0.0.32 ([#1027](https://github.com/smykla-skalski/klaudiush/issues/1027)) ([989e6ae](https://github.com/smykla-skalski/klaudiush/commit/989e6ae746c4a08a1623d2c06b38468056f6d9e0))
+
 ## [1.44.28](https://github.com/smykla-skalski/klaudiush/compare/v1.44.27...v1.44.28) (2026-12-15)
 
 ### Bug Fixes
