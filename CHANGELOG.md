@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.30](https://github.com/smykla-skalski/klaudiush/compare/v1.44.29...v1.44.30) (2026-12-18)
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.36.0 ([#1025](https://github.com/smykla-skalski/klaudiush/issues/1025)) ([59a6fc1](https://github.com/smykla-skalski/klaudiush/commit/59a6fc134a84fb3a594d41e6a6466576aab0a522))
+
 ## [1.44.29](https://github.com/smykla-skalski/klaudiush/compare/v1.44.28...v1.44.29) (2026-12-17)
 
 ### Bug Fixes
