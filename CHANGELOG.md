@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.31](https://github.com/smykla-skalski/klaudiush/compare/v1.44.30...v1.44.31) (2026-12-19)
+
+### Bug Fixes
+
+* **deps:** update module charm.land/bubbletea/v2 to v2.3.0 ([#1029](https://github.com/smykla-skalski/klaudiush/issues/1029)) ([04784c6](https://github.com/smykla-skalski/klaudiush/commit/04784c6745cda1b1f2d72b1e1b957f42d9da3f29))
+
 ## [1.44.30](https://github.com/smykla-skalski/klaudiush/compare/v1.44.29...v1.44.30) (2026-12-18)
 
 ### Bug Fixes
