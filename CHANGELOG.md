@@ -5,6 +5,15 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.32](https://github.com/smykla-skalski/klaudiush/compare/v1.44.31...v1.44.32) (2026-12-20)
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.37.0 ([#1038](https://github.com/smykla-skalski/klaudiush/issues/1038)) ([d3010be](https://github.com/smykla-skalski/klaudiush/commit/d3010be5cc27edee883a0ea936845842ad110d5e))
+* **deps:** update module github.com/mattn/go-runewidth to v0.0.33 ([#1035](https://github.com/smykla-skalski/klaudiush/issues/1035)) ([3721f0e](https://github.com/smykla-skalski/klaudiush/commit/3721f0ed8f0825f1bce8562f63a195c21e42043e))
+* **deps:** update module github.com/onsi/gomega to v1.45.0 ([#1026](https://github.com/smykla-skalski/klaudiush/issues/1026)) ([d5691ba](https://github.com/smykla-skalski/klaudiush/commit/d5691baf5d7e50e254caa2e38759d14af877f501))
+* **deps:** update module golang.org/x/term to v0.49.0 ([#1031](https://github.com/smykla-skalski/klaudiush/issues/1031)) ([355385d](https://github.com/smykla-skalski/klaudiush/commit/355385dd3ddd03102fe6ebce7b12dc705534e8e8))
+
 ## [1.44.31](https://github.com/smykla-skalski/klaudiush/compare/v1.44.30...v1.44.31) (2026-12-19)
 
 ### Bug Fixes
