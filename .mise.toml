@@ -23,7 +23,7 @@ ginkgo = "2.37.0"
 
 # Git hooks manager
 # https://github.com/evilmartians/lefthook
-lefthook = "2.3.2"
+lefthook = "2.3.3"
 
 [env]
 # Ensure Go binaries are in PATH
