@@ -27,7 +27,7 @@ require (
 	github.com/knadh/koanf/v2 v2.4.1
 	github.com/mattn/go-runewidth v0.0.33
 	github.com/olekukonko/tablewriter v1.1.5
-	github.com/onsi/ginkgo/v2 v2.37.0
+	github.com/onsi/ginkgo/v2 v2.38.0
 	github.com/onsi/gomega v1.45.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/pmezard/go-difflib v1.0.0
@@ -73,7 +73,7 @@ require (
 	github.com/gogo/protobuf v1.3.2 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/go-querystring v1.2.0 // indirect
-	github.com/google/pprof v0.0.0-20261207092506-5fc685c84086 // indirect
+	github.com/google/pprof v0.0.0-20261211224611-a146631e369a // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
@@ -99,10 +99,10 @@ require (
 	github.com/xo/terminfo v1.0.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0-rc.2 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
-	golang.org/x/tools v0.53.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
