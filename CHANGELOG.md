@@ -5,6 +5,13 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.33](https://github.com/smykla-skalski/klaudiush/compare/v1.44.32...v1.44.33) (2026-12-24)
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.38.0 ([#1046](https://github.com/smykla-skalski/klaudiush/issues/1046)) ([b9fb038](https://github.com/smykla-skalski/klaudiush/commit/b9fb038302265a3fffeffc9f3422e7e55a85ca2f))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.1 ([#1044](https://github.com/smykla-skalski/klaudiush/issues/1044)) ([d87183a](https://github.com/smykla-skalski/klaudiush/commit/d87183a37583ba948928836581de78c093f90816))
+
 ## [1.44.32](https://github.com/smykla-skalski/klaudiush/compare/v1.44.31...v1.44.32) (2026-12-20)
 
 ### Bug Fixes
