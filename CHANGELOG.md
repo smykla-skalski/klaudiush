@@ -5,6 +5,13 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.34](https://github.com/smykla-skalski/klaudiush/compare/v1.44.33...v1.44.34) (2026-12-25)
+
+### Bug Fixes
+
+* **deps:** update module charm.land/bubbletea/v2 to v2.4.1 ([#1047](https://github.com/smykla-skalski/klaudiush/issues/1047)) ([baa775c](https://github.com/smykla-skalski/klaudiush/commit/baa775c4edf7897098a34a28362069665c793136))
+* **deps:** update module github.com/onsi/gomega to v1.46.0 ([#1045](https://github.com/smykla-skalski/klaudiush/issues/1045)) ([2474147](https://github.com/smykla-skalski/klaudiush/commit/24741471ed56e16ed8061f2a767e4d5329fbd037))
+
 ## [1.44.33](https://github.com/smykla-skalski/klaudiush/compare/v1.44.32...v1.44.33) (2026-12-24)
 
 ### Bug Fixes
