@@ -15,7 +15,7 @@ markdownlint-cli2 = "0.25.0"
 
 # Ginkgo BDD test framework CLI
 # https://onsi.github.io/ginkgo/
-ginkgo = "2.38.0"
+ginkgo = "2.39.0"
 
 # Mock generator for Go interfaces
 # https://github.com/uber-go/mock
