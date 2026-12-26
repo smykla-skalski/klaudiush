@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.35](https://github.com/smykla-skalski/klaudiush/compare/v1.44.34...v1.44.35) (2026-12-26)
+
+### Bug Fixes
+
+* **dispatcher:** stop overrides hiding findings ([#1055](https://github.com/smykla-skalski/klaudiush/issues/1055)) ([7dd414d](https://github.com/smykla-skalski/klaudiush/commit/7dd414d0a06682922820f575c7629fcaf0ee45d4))
+
 ## [1.44.34](https://github.com/smykla-skalski/klaudiush/compare/v1.44.33...v1.44.34) (2026-12-25)
 
 ### Bug Fixes
