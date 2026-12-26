@@ -398,7 +398,8 @@ func (d *Dispatcher) applyFailurePolicy(errs []*ValidationError) []*ValidationEr
 	return result
 }
 
-// applyOverrides filters out validation errors whose error codes are disabled via overrides.
+// applyOverrides removes what the overrides disable: whole errors, or only the
+// findings with a disabled code when the error also reports others.
 func (d *Dispatcher) applyOverrides(errors []*ValidationError) []*ValidationError {
 	if d.overrides == nil {
 		return errors
@@ -407,20 +408,50 @@ func (d *Dispatcher) applyOverrides(errors []*ValidationError) []*ValidationErro
 	result := make([]*ValidationError, 0, len(errors))
 
 	for _, verr := range errors {
-		code := verr.Reference.Code()
-		if code != "" && d.overrides.IsCodeDisabled(code) {
-			d.logger.Info("validation error suppressed by override",
-				"code", code,
-				"validator", verr.Validator,
-			)
-
-			continue
+		if kept := d.applyOverride(verr); kept != nil {
+			result = append(result, kept)
 		}
-
-		result = append(result, verr)
 	}
 
 	return result
+}
+
+// applyOverride returns what is left of one error, or nil when nothing is. A
+// disabled primary code must not hide findings whose own code is still enabled.
+func (d *Dispatcher) applyOverride(verr *ValidationError) *ValidationError {
+	primary := verr.Reference.Code()
+	kept := make([]validator.Finding, 0, len(verr.Findings))
+
+	for _, f := range verr.Findings {
+		code := f.Code()
+		if code == "" {
+			code = primary
+		}
+
+		if !d.overrides.IsCodeDisabled(code) {
+			kept = append(kept, f)
+		}
+	}
+
+	primaryDisabled := d.overrides.IsCodeDisabled(primary)
+	if !primaryDisabled && len(kept) == len(verr.Findings) {
+		return verr
+	}
+
+	d.logger.Info("validation error suppressed by override",
+		"code", primary,
+		"validator", verr.Validator,
+		"remaining_findings", len(kept),
+	)
+
+	switch {
+	case !primaryDisabled:
+		return withHeaderOf(verr, kept)
+	case len(kept) == 0:
+		return nil
+	default:
+		return errorFromFindings(verr, kept)
+	}
 }
 
 // applyExceptionChecking checks for exception tokens in blocking errors.
@@ -575,12 +606,13 @@ func withHeaderOf(verr *ValidationError, findings []validator.Finding) *Validati
 	return &narrowed
 }
 
-// errorFromFindings builds a blocking error headed by its first finding.
+// errorFromFindings builds an error headed by its first finding, blocking only
+// when the original does.
 func errorFromFindings(verr *ValidationError, findings []validator.Finding) *ValidationError {
 	return &ValidationError{
 		Validator:   verr.Validator,
 		Message:     findings[0].Message,
-		ShouldBlock: true,
+		ShouldBlock: verr.ShouldBlock,
 		Reference:   findings[0].Reference,
 		FixHint:     validator.GetSuggestion(findings[0].Reference),
 		Findings:    findings,
