@@ -23,6 +23,14 @@ func (v warningValidator) Validate(ctx context.Context, hookCtx *hook.Context) *
 	return result
 }
 
+// codelessValidator adds a finding without a code of its own.
+type codelessValidator struct{ combinedValidator }
+
+func (v codelessValidator) Validate(ctx context.Context, hookCtx *hook.Context) *validator.Result {
+	return v.combinedValidator.Validate(ctx, hookCtx).
+		AddFinding(validator.Finding{Message: "no code"})
+}
+
 var _ = Describe("overrides", func() {
 	dispatch := func(v validator.Validator, disabled ...string) []*dispatcher.ValidationError {
 		entries := make(map[string]*config.OverrideEntry, len(disabled))
@@ -72,6 +80,18 @@ var _ = Describe("overrides", func() {
 
 	It("leaves the error whole when no reported code is disabled", func() {
 		errs := dispatch(combinedValidator{}, "GIT010")
+
+		Expect(errs).To(HaveLen(1))
+		Expect(errs[0].Findings).To(HaveLen(3))
+	})
+
+	It("treats a finding without a code as part of the primary code", func() {
+		errs := dispatch(codelessValidator{}, "GIT004")
+
+		Expect(errs).To(HaveLen(1))
+		Expect(errs[0].Findings).To(HaveLen(2))
+
+		errs = dispatch(codelessValidator{}, "GIT005")
 
 		Expect(errs).To(HaveLen(1))
 		Expect(errs[0].Findings).To(HaveLen(3))
