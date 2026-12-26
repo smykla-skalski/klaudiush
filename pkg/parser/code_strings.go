@@ -49,6 +49,22 @@ var benignCalls = strings.NewReplacer(
 	"process.stderr.write", " ", "sys.executable", " ", "environ.get(", " (",
 )
 
+// sqliteReader matches a read-only SQLite connection. sqliteSelect keeps
+// a leading dot so that a field named like the variable does not match it.
+var (
+	sqliteReader = regexp.MustCompile(
+		`(?m)(?:^|[;\n])\s*([a-zA-Z_]\w*)\s*=\s*sqlite3\.connect\(\s*` +
+			`["']file:[^"'\n]*[?&]mode=ro(?:&[^"'\n]*)?["']\s*,\s*uri\s*=\s*True\s*\)`,
+	)
+	sqliteSelect = regexp.MustCompile(`\.?\b[a-zA-Z_]\w*\.execute\(\s*(?i:["']select\s+)`)
+)
+
+// execLabel and shellLabel match whole tool names in a log reader.
+var (
+	execLabel  = regexp.MustCompile(`"exec_command"|'exec_command'`)
+	shellLabel = regexp.MustCompile(`"shell"|'shell'`)
+)
+
 // jsRunners matches JavaScript that reaches a program or a module without
 // naming it: Deno and Bun process APIs, Reflect, module.require, global
 // objects and computed members of process.
@@ -163,8 +179,13 @@ func stringsUse(code string, lang codeLang) stringUse {
 	}
 
 	benign := benignCalls.Replace(code)
+	runners := benign
 
-	if lang == langOther || codeUnsafe(code) || stringRunners.MatchString(benign) {
+	if lang == langPython {
+		runners = dropPythonData(benign)
+	}
+
+	if lang == langOther || codeUnsafe(code) || stringRunners.MatchString(runners) {
 		return stringsMayRun
 	}
 
@@ -191,6 +212,41 @@ func stringsUse(code string, lang codeLang) stringUse {
 	}
 
 	return stringsAreData
+}
+
+// dropPythonData removes two false matches of stringRunners in Python:
+// literal selects on a read-only SQLite connection and tool names held as
+// strings. Keep "shell" with subprocess, where it may be a keyword
+// argument supplied through **{"shell": True}.
+func dropPythonData(code string) string {
+	if strings.Contains(code, ".execute(") && strings.Contains(code, "mode=ro") &&
+		!strings.Contains(strings.ToLower(code), "extension") &&
+		!strings.Contains(code, "create_function") {
+		code = dropSQLiteReads(code)
+	}
+
+	code = execLabel.ReplaceAllString(code, " ")
+
+	if !strings.Contains(code, "subprocess") {
+		code = shellLabel.ReplaceAllString(code, " ")
+	}
+
+	return code
+}
+
+func dropSQLiteReads(code string) string {
+	reader := sqliteReader.FindStringSubmatch(code)
+	if reader == nil {
+		return code
+	}
+
+	return sqliteSelect.ReplaceAllStringFunc(code, func(call string) string {
+		if strings.HasPrefix(call, reader[1]+".") {
+			return "("
+		}
+
+		return call
+	})
 }
 
 // subprocessHidden reports whether Python source uses the subprocess module
