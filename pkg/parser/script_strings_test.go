@@ -109,6 +109,20 @@ var _ = Describe("Plain strings in interpreter code", func() {
 		Entry("the interpreter path", `python3 -c 'import sys; print(sys.executable, "git zz")'`),
 		Entry("a shellcheck label", `python3 -c 'tools = ["shellcheck", "git zz"]; print(tools)'`),
 		Entry("an HTTP client", `python3 -c 'import requests; y = "git zz"'`),
+		Entry("an SQL query beside a list of searched text", "python3 - <<'PY'\n"+
+			"import sqlite3\ndb = sqlite3.connect('file:x.db?mode=ro', uri=True)\n"+
+			"words = ['git commit', 'git push']\n"+
+			"for (text,) in db.execute('select input from t'):\n"+
+			"    print([w for w in words if w in text])\nPY"),
+		Entry("a select with bound parameters",
+			`python3 -c 'import sqlite3; db = sqlite3.connect("file:x.db?mode=ro", uri=True); `+
+				`db.execute("SELECT id FROM t WHERE text = ?", ("git zz",))'`),
+		Entry("a tool named exec_command", "python3 - <<'PY'\nimport json\n"+
+			"for r in json.load(open('rows.json')):\n"+
+			"    if r['type'] == 'exec_command' and 'git commit -m' in r['input']:\n"+
+			"        print(r['id'])\nPY"),
+		Entry("a tool named shell", "python3 - <<'PY'\nimport re\nkind = 'shell'\n"+
+			"print(re.findall('git commit -m', open('log.txt').read()), kind)\nPY"),
 	)
 
 	DescribeTable(
@@ -224,6 +238,62 @@ var _ = Describe("Plain strings in interpreter code", func() {
 		),
 		Entry("a remote shell fed on stdin",
 			`python3 -c 'import subprocess; subprocess.run(["oc", "rsh", "pod"], input="git zz")'`),
+		Entry("a query with a native extension",
+			`python3 -c 'import sqlite3; db = sqlite3.connect("file:x.db?mode=ro", uri=True); `+
+				`db.enable_load_extension(True); db.execute("SELECT 1"); label = "git zz"'`),
+		Entry("an unrelated execute call next to a read-only connection",
+			`python3 -c 'import sqlite3; db = sqlite3.connect("file:x.db?mode=ro", uri=True); `+
+				`other.execute("SELECT 1"); label = "git zz"'`),
+		Entry("a field with the same name as the read-only connection",
+			`python3 -c 'import sqlite3; db = sqlite3.connect("file:x.db?mode=ro", uri=True); `+
+				`other.db.execute("SELECT 1"); label = "git zz"'`),
+		Entry("a custom SQL function on a read-only connection",
+			`python3 -c 'import sqlite3; db = sqlite3.connect("file:x.db?mode=ro", uri=True); `+
+				`db.create_function("f", 1, str); db.execute("SELECT 1"); label = "git zz"'`),
+		Entry("a filename that is not opened as a SQLite URI",
+			`python3 -c 'import sqlite3; db = sqlite3.connect("file:x.db?mode=ro"); `+
+				`db.execute("SELECT 1"); label = "git zz"'`),
+		Entry(
+			"SQL with a write",
+			`python3 -c 'import sqlite3; db.executemany("insert into t values (?)", [("git zz",)])'`,
+		),
+		Entry("os.system beside an SQL query",
+			`python3 -c 'import os, sqlite3; db = sqlite3.connect("file:x.db?mode=ro", uri=True); `+
+				`db.execute("select 1"); os.system("git zz")'`),
+		Entry("os.system as an SQL function",
+			`python3 -c 'import os, sqlite3; db.create_function("f", 1, os.system); `+
+				`db.execute("select f(?)", ("git zz",))'`),
+		Entry("an execute call without sqlite3", `python3 -c 'runner.execute("git zz")'`),
+		Entry("an execute call of a helper module beside sqlite3",
+			`python3 -c 'import sqlite3, helper; helper.execute("git zz")'`),
+		Entry("a local execute function beside sqlite3",
+			"python3 -c 'import sqlite3, subprocess\nclass R:\n    def execute(self, c):\n"+
+				"        subprocess.run(c.split())\nR().execute(\"git zz\")'"),
+		Entry(
+			"an SQL write beside a started program",
+			`python3 -c 'import sqlite3, subprocess; db.execute("insert into t values (?)", ("git zz",)); `+
+				`subprocess.run(["/tmp/h"])'`,
+		),
+		Entry(
+			"an SQL write, then a file run",
+			`python3 -c 'import sqlite3; db.execute("insert into t values (?)", ("git zz",))'; sh /s/x.db`,
+		),
+		Entry("exec_command called", `python3 -c 'client.exec_command("git zz")'`),
+		Entry("exec_command looked up by name",
+			`python3 -c 'getattr(client, "exec_command")("git zz")'`),
+		Entry("exec_command of a helper module",
+			`python3 -c 'import helper; helper.tools["exec_command"]("git zz")'`),
+		Entry("os.system beside a tool name",
+			`python3 -c 'import os; k = "shell"; os.system("git zz")'`),
+		Entry(
+			"shell as a keyword of a subprocess call",
+			`python3 -c 'import subprocess; c = "git zz"; subprocess.run(["true"], **{"shell": True})'`,
+		),
+		Entry(
+			"shell set in the options of a subprocess call",
+			`python3 -c 'import subprocess; o["shell"] = 1; c = "git zz"; subprocess.run(["true"], **o)'`,
+		),
+		Entry("a tool name in a node script", `node -e 'const k = "shell"; const c = "git zz"'`),
 	)
 
 	DescribeTable(
