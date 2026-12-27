@@ -83,6 +83,7 @@ type Command struct {
 	written       map[string][]writtenArg
 	argTexts      map[string]ShellText
 	stdinText     *ShellText
+	heredoc       *syntax.Word
 	env           map[string]EnvValue
 	quoting       map[string]wordQuoting
 	lookedUpDir   string

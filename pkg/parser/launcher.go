@@ -1329,6 +1329,7 @@ func childCommand(parent Command, name string, args []string) Command {
 		written:          parent.written,
 		argTexts:         parent.argTexts,
 		stdinText:        parent.stdinText,
+		heredoc:          parent.heredoc,
 		quoting:          parent.quoting,
 		isolated:         parent.isolated,
 		unplacedProgram:  parent.unplacedProgram,

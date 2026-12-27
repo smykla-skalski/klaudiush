@@ -14,7 +14,9 @@ func newSeparatedLoader() (loader *KoanfLoader, homeDir, workDir string) {
 	var err error
 
 	homeDir = GinkgoT().TempDir()
-	workDir = GinkgoT().TempDir()
+	// Bound config discovery to the fixture even when GOTMPDIR is inside the real home.
+	workDir, err = os.MkdirTemp(homeDir, "work-")
+	Expect(err).NotTo(HaveOccurred())
 
 	loader, err = NewKoanfLoaderWithDirs(homeDir, workDir)
 	Expect(err).NotTo(HaveOccurred())

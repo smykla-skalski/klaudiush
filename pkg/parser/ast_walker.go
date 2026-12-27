@@ -32,8 +32,7 @@ type astWalker struct {
 	// stdinByCall maps a CallExpr to the content fed to its stdin (heredoc or
 	// piped echo/printf). Populated when a Stmt or pipeline is visited, then
 	// consumed when the corresponding CallExpr is extracted into a Command.
-	stdinByCall     map[*syntax.CallExpr]string
-	stdinTextByCall map[*syntax.CallExpr]*ShellText
+	stdinByCall map[*syntax.CallExpr]callInput
 	// stdinFileByCall maps a CallExpr to the file redirected to its stdin (<).
 	stdinFileByCall map[*syntax.CallExpr]string
 	// assignments records literal NAME=value assignments, both standalone and
@@ -302,12 +301,15 @@ func (w *astWalker) walkIsolated(stmts []*syntax.Stmt) {
 	}
 }
 
-// recordStdin associates stdin content with a CallExpr so it can be attached
-// to the Command when that CallExpr is later extracted.
+type callInput struct {
+	content string
+	text    *ShellText
+	heredoc *syntax.Word
+}
+
 func (w *astWalker) recordStdin(call *syntax.CallExpr, content string, text ShellText) {
-	w.stdinByCall[call] = content
 	resolved := w.resolveText(text)
-	w.stdinTextByCall[call] = &resolved
+	w.stdinByCall[call] = callInput{content: content, text: &resolved}
 }
 
 // noteRedirectedOutput notes a statement that may send output to a program:
@@ -813,13 +815,14 @@ func (w *astWalker) extractCommand(call *syntax.CallExpr) {
 		DirUnknown:       w.dirUnknown,
 		DirComputed:      w.dirComputed,
 		Dynamic:          anyWordDynamic(call.Args),
-		Stdin:            w.stdinByCall[call],
+		Stdin:            w.stdinByCall[call].content,
+		heredoc:          w.stdinByCall[call].heredoc,
 		StdinFile:        w.stdinFileByCall[call],
 		startup:          prefixStartup(call),
 		dynamicWords:     dynamicArgs(call.Args[1:]),
 		written:          w.writtenArgs(call.Args[1:]),
 		argTexts:         argTexts,
-		stdinText:        prefixGaps(w.stdinTextByCall[call], call),
+		stdinText:        prefixGaps(w.stdinByCall[call].text, call),
 		env:              env,
 		quoting:          argQuoting(call.Args[1:]),
 		lookedUpDir:      w.lookupDir(name, words),
@@ -1611,6 +1614,12 @@ func (w *astWalker) extractFileWriteCommand(cmd, followed Command) {
 		DirUnknown:       cmd.DirUnknown,
 		Vars:             cmd.Vars,
 		sourceArgs:       slices.Clone(followed.Args),
+	}
+
+	// Each tee target needs its own syntax check. Piped fragments do not
+	// represent a complete heredoc and must stay out of file validators.
+	if write.op == WriteOpTee && cmd.heredoc != nil {
+		base.Content = wordToString(cmd.heredoc)
 	}
 
 	computed := placesIntoDirs[write.op] && splitsSubstitution(followed)

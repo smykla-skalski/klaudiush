@@ -337,6 +337,12 @@ func (w *astWalker) noteStdinRedirects(stmt *syntax.Stmt) {
 
 	call := callExprOf(stmt)
 
+	if last := redirs[len(redirs)-1]; call != nil && last.Hdoc != nil {
+		input := w.stdinByCall[call]
+		input.heredoc = last.Hdoc
+		w.stdinByCall[call] = input
+	}
+
 	// The call's own redirect replaces what a pipe fed it, so piped text
 	// recorded as its stdin is not what it reads.
 	if _, text := w.stdinByCall[call]; text && call != nil && !literalText(redirs[len(redirs)-1]) {

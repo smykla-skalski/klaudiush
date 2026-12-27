@@ -159,36 +159,13 @@ var _ = Describe("mergeRules", func() {
 
 var _ = Describe("KoanfLoader rules loading", func() {
 	var (
-		loader   *KoanfLoader
-		homeDir  string
-		workDir  string
-		cleanups []string
+		loader  *KoanfLoader
+		homeDir string
+		workDir string
 	)
 
 	BeforeEach(func() {
-		var err error
-
-		// Use separate directories for home and work
-		homeDir, err = os.MkdirTemp("", "koanf-rules-test-home")
-		Expect(err).NotTo(HaveOccurred())
-
-		cleanups = append(cleanups, homeDir)
-
-		workDir, err = os.MkdirTemp("", "koanf-rules-test-work")
-		Expect(err).NotTo(HaveOccurred())
-
-		cleanups = append(cleanups, workDir)
-
-		loader, err = NewKoanfLoaderWithDirs(homeDir, workDir)
-		Expect(err).NotTo(HaveOccurred())
-	})
-
-	AfterEach(func() {
-		for _, dir := range cleanups {
-			os.RemoveAll(dir)
-		}
-
-		cleanups = nil
+		loader, homeDir, workDir = newSeparatedLoader()
 	})
 
 	Describe("loading rules from TOML", func() {

@@ -3,6 +3,8 @@
 
 min_version: 2.0.0
 
+# Git fixture commands must target their own repositories even in linked worktrees.
+
 # Pre-commit hook - runs on new changes only
 pre-commit:
   parallel: true
@@ -18,6 +20,7 @@ pre-commit:
       # kills the new executable under parallel load (signal: killed).
       # Those tests run separately in test-testscript below.
       run: >-
+        unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR &&
         go test -race -cover -short
         $(go list ./... | grep -v /cmd/klaudiush)
 
@@ -25,7 +28,9 @@ pre-commit:
       glob: "*.go"
       # Run testscript tests individually to avoid CrowdStrike
       # killing the compiled binary under parallel compilation load.
-      run: go test -race -cover -short -p 1 ./cmd/klaudiush
+      run: >-
+        unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR &&
+        go test -race -cover -short -p 1 ./cmd/klaudiush
 
 # Pre-push hook - runs full validation (concise output)
 pre-push:
@@ -37,9 +42,12 @@ pre-push:
     test:
       # Same split as pre-commit to avoid CrowdStrike interference.
       run: >-
+        unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR &&
         go test -race -cover
         $(go list ./... | grep -v /cmd/klaudiush)
 
     test-testscript:
-      run: go test -race -cover -p 1 ./cmd/klaudiush
+      run: >-
+        unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR &&
+        go test -race -cover -p 1 ./cmd/klaudiush
 

@@ -8,6 +8,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/smykla-skalski/klaudiush/internal/validator"
 	"github.com/smykla-skalski/klaudiush/internal/validators/file"
 	"github.com/smykla-skalski/klaudiush/pkg/config"
 	"github.com/smykla-skalski/klaudiush/pkg/hook"
@@ -51,6 +52,73 @@ var _ = Describe("AICommentValidator in languages where # is code", func() {
 			ToolInput: hook.ToolInput{FilePath: path, Content: content},
 		}
 	}
+
+	It("checks semicolons outside Apple Sandbox strings and regexes", func() {
+		const rule = `(deny file-read-data (regex #"secrets\.yaml$") (regex #"\.env$") (subpath "/private/var/run"))`
+
+		for _, v := range []*file.AICommentValidator{strict, filler} {
+			check := func(content string) *validator.Result {
+				return v.Validate(context.Background(), writeCtx("/repo/iso.sb", content))
+			}
+			Expect(check(rule).Passed).To(BeTrue())
+			Expect(check(`(regex #"a;b$") (literal "/a\"; Set y")`).Passed).To(BeTrue())
+			Expect(check(rule + "; Set policy").Passed).To(BeFalse())
+			Expect(check(";; Set policy").Passed).To(BeFalse())
+			Expect(check(";").Passed).To(Equal(v == filler))
+		}
+	})
+
+	DescribeTable(
+		"Apple Sandbox literals and comments",
+		func(content string, strictOK, fillerOK bool) {
+			ctx := writeCtx("/repo/profile.sb", content)
+			Expect(strict.Validate(context.Background(), ctx).Passed).To(Equal(strictOK))
+			Expect(filler.Validate(context.Background(), ctx).Passed).To(Equal(fillerOK))
+		},
+		Entry(
+			"semicolon in prose",
+			"; Paths stay literal; update both lists together",
+			false,
+			true,
+		),
+		Entry("trailing prose", "(allow default) ;; Keep narrow; set by launchd", false, true),
+		Entry("raw closing quote", `(literal #"/nope\") ; Set policy`, false, false),
+		Entry("quote character", `(define y #\") ; Set policy`, false, false),
+		Entry("semicolon character", `(define x #\;)`, true, true),
+		Entry("continued string", "(literal \"/a\n; Set y\")", true, true),
+		Entry("continued raw string", "(literal #\"/a\n; Set y\")", true, true),
+		Entry("after multiline string", "(literal \"/a\nb\") ; Set policy", false, false),
+		Entry("after multiline raw string", "(literal #\"/a\nb\") ; Set policy", false, false),
+		Entry("slash prefix", ";/Set policy", false, true),
+		Entry("bang prefix", ";;!Set policy", false, true),
+		Entry("after a quoted directive", "#! 5\" display\n; Set policy", false, false),
+		Entry("directive body", "#! 5\" display ; Set policy", true, true),
+		Entry("inside a raw string", `(regex #"#!; Set policy")`, true, true),
+		Entry("after a quoted atom", `(define q 'a"b) ; Set policy`, false, false),
+		Entry("after an atom without space", `(define q 'a"b; Set policy`, false, false),
+		Entry("quoted string", `(define q '"; Set policy")`, true, true),
+		Entry("atom followed by string", `(define q 'a"b) (literal "/a; Set y")`, true, true),
+	)
+
+	DescribeTable("Apple Sandbox Edit keeps the source prefix",
+		func(original, old, replacement string, passes bool) {
+			path := filepath.Join(GinkgoT().TempDir(), "profile.sb")
+			Expect(os.WriteFile(path, []byte(original), 0o600)).To(Succeed())
+
+			ctx := &hook.Context{
+				EventType: hook.EventTypePreToolUse,
+				ToolName:  hook.ToolTypeEdit,
+				ToolInput: hook.ToolInput{FilePath: path, OldString: old, NewString: replacement},
+			}
+
+			for _, v := range []*file.AICommentValidator{strict, filler} {
+				Expect(v.Validate(context.Background(), ctx).Passed).To(Equal(passes))
+			}
+		},
+		Entry("after a string", `(literal "/nope")`, `pe")`, `pes") ; Set policy`, false),
+		Entry("inside a regex", `(regex #"a;b$")`, "a;b$", "b;set$", true),
+		Entry("on a continuation", "(literal \"/a\nb\")", "b", "; Set y", true),
+	)
 
 	DescribeTable(
 		"strict mode does not report # syntax as a comment",
@@ -203,6 +271,8 @@ var _ = Describe("AICommentValidator in languages where # is code", func() {
 		},
 		Entry("pattern needing whitespace before the marker",
 			`(?i)\s//\s*set\b`, "/repo/main.go", "x := 1 // set x", false),
+		Entry("custom sandbox match after the marker",
+			`custom`, "/repo/iso.sb", "(allow default) ; a custom rule", false),
 		Entry("pattern anchored at line start",
 			`(?i)^\s+//\s*set\b`, "/repo/main.go", "\t// set x", false),
 		Entry("pattern matching only code before the comment",
