@@ -61,12 +61,57 @@ var _ = Describe("AICommentValidator in languages where # is code", func() {
 				return v.Validate(context.Background(), writeCtx("/repo/iso.sb", content))
 			}
 			Expect(check(rule).Passed).To(BeTrue())
-			Expect(check(`(regex #"a;\"; Set x") (literal "; Set y")`).Passed).To(BeTrue())
+			Expect(check(`(regex #"a;b$") (literal "/a\"; Set y")`).Passed).To(BeTrue())
 			Expect(check(rule + "; Set policy").Passed).To(BeFalse())
 			Expect(check(";; Set policy").Passed).To(BeFalse())
 			Expect(check(";").Passed).To(Equal(v == filler))
 		}
 	})
+
+	DescribeTable(
+		"Apple Sandbox literals and comments",
+		func(content string, strictOK, fillerOK bool) {
+			ctx := writeCtx("/repo/profile.sb", content)
+			Expect(strict.Validate(context.Background(), ctx).Passed).To(Equal(strictOK))
+			Expect(filler.Validate(context.Background(), ctx).Passed).To(Equal(fillerOK))
+		},
+		Entry(
+			"semicolon in prose",
+			"; Paths stay literal; update both lists together",
+			false,
+			true,
+		),
+		Entry("trailing prose", "(allow default) ;; Keep narrow; set by launchd", false, true),
+		Entry("raw closing quote", `(literal #"/nope\") ; Set policy`, false, false),
+		Entry("quote character", `(define y #\") ; Set policy`, false, false),
+		Entry("semicolon character", `(define x #\;)`, true, true),
+		Entry("continued string", "(literal \"/a\n; Set y\")", true, true),
+		Entry("continued raw string", "(literal #\"/a\n; Set y\")", true, true),
+		Entry("after multiline string", "(literal \"/a\nb\") ; Set policy", false, false),
+		Entry("after multiline raw string", "(literal #\"/a\nb\") ; Set policy", false, false),
+		Entry("slash prefix", ";/Set policy", false, true),
+		Entry("bang prefix", ";;!Set policy", false, true),
+	)
+
+	DescribeTable("Apple Sandbox Edit keeps the source prefix",
+		func(original, old, replacement string, passes bool) {
+			path := filepath.Join(GinkgoT().TempDir(), "profile.sb")
+			Expect(os.WriteFile(path, []byte(original), 0o600)).To(Succeed())
+
+			ctx := &hook.Context{
+				EventType: hook.EventTypePreToolUse,
+				ToolName:  hook.ToolTypeEdit,
+				ToolInput: hook.ToolInput{FilePath: path, OldString: old, NewString: replacement},
+			}
+
+			for _, v := range []*file.AICommentValidator{strict, filler} {
+				Expect(v.Validate(context.Background(), ctx).Passed).To(Equal(passes))
+			}
+		},
+		Entry("after a string", `(literal "/nope")`, `pe")`, `pes") ; Set policy`, false),
+		Entry("inside a regex", `(regex #"a;b$")`, "a;b$", "b;set$", true),
+		Entry("on a continuation", "(literal \"/a\nb\")", "b", "; Set y", true),
+	)
 
 	DescribeTable(
 		"strict mode does not report # syntax as a comment",
@@ -219,6 +264,8 @@ var _ = Describe("AICommentValidator in languages where # is code", func() {
 		},
 		Entry("pattern needing whitespace before the marker",
 			`(?i)\s//\s*set\b`, "/repo/main.go", "x := 1 // set x", false),
+		Entry("custom sandbox match after the marker",
+			`custom`, "/repo/iso.sb", "(allow default) ; a custom rule", false),
 		Entry("pattern anchored at line start",
 			`(?i)^\s+//\s*set\b`, "/repo/main.go", "\t// set x", false),
 		Entry("pattern matching only code before the comment",

@@ -23,7 +23,7 @@ var defaultAICommentPatterns = aiCommentPatterns(`(^\s*|\s)(//|#)`)
 
 var luaAICommentPatterns = aiCommentPatterns(`--(?:\[=*\[)?`)
 
-var sandboxAICommentPatterns = aiCommentPatterns(`;+`)
+var sandboxAICommentPatterns = aiCommentPatterns(`^;+`)
 
 func aiCommentPatterns(marker string) []string {
 	return []string{
@@ -198,7 +198,6 @@ func NewAICommentValidator(
 	v.patterns = compilePatterns(log, "AI comment", v.getPatterns())
 
 	v.luaPatterns = v.patterns
-	v.sandboxPatterns = v.patterns
 
 	if cfg == nil || len(cfg.Patterns) == 0 {
 		v.luaPatterns = compilePatterns(log, "Lua AI comment", luaAICommentPatterns)
@@ -245,8 +244,9 @@ func (v *AICommentValidator) Validate(
 	patterns := v.patterns
 	if scan.syntax.lua {
 		patterns = v.luaPatterns
-	} else if scan.syntax.comment == commentSemicolon {
+	} else if scan.syntax.comment == commentSemicolon && v.sandboxPatterns != nil {
 		patterns = v.sandboxPatterns
+		scan.matchFromMarker = true
 	}
 
 	violations := findAICommentViolations(
@@ -372,7 +372,12 @@ func findLeadViolations(
 			doc := isFullLineComment(fragment, span.start) &&
 				precedesDocDecl(docLines, i, scan.goSource)
 
-			directive := lineCommentViolation(fragment, span.start, patterns,
+			start := span.start
+			if scan.matchFromMarker {
+				fragment, start = fragment[start:], 0
+			}
+
+			directive := lineCommentViolation(fragment, start, patterns,
 				strict, allowTestPhaseMarkers, doc, metadata[i])
 			if directive != "" {
 				violations = append(violations, violation{line: i + 1, directive: directive})
@@ -408,7 +413,7 @@ func lineCommentViolation(
 	strict, allowTestPhaseMarkers, doc, metadata bool,
 ) string {
 	body := commentBody(line, idx)
-	if aiTodoMarker.MatchString(body) || isShebangOrDocMarker(body) ||
+	if aiTodoMarker.MatchString(body) || (line[idx] != ';' && isShebangOrDocMarker(body)) ||
 		aiDirectiveMarker.MatchString(strings.TrimLeft(body, " \t")) ||
 		aiExceptionToken.MatchString(body) || metadata {
 		return ""

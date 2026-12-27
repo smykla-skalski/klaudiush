@@ -12,17 +12,19 @@ import (
 )
 
 // stringState is the multi-line string literal a line starts inside of.
-// Outside Python, single and double quoted strings are line-local and not
+// Outside Python and Sandbox, single and double quoted strings are line-local and not
 // tracked here. In Python it is a stack of frames (see pyFrame) so f-string
 // replacement fields, which may span lines and hold comments and nested
 // strings, are tracked too.
 type stringState string
 
 const (
-	stateCode         stringState = ""
-	stateBacktick     stringState = "`"
-	stateTripleDouble stringState = `"`
-	stateTripleSingle stringState = "'"
+	stateCode          stringState = ""
+	stateBacktick      stringState = "`"
+	stateTripleDouble  stringState = `"`
+	stateTripleSingle  stringState = "'"
+	stateSandboxString stringState = "sb-string"
+	stateSandboxRaw    stringState = "sb-raw"
 )
 
 // tripleQuoteTail is how many bytes of a triple quote follow its first byte.
@@ -139,7 +141,8 @@ func langSyntaxForPath(path string) langSyntax {
 // strings or fenced code blocks, whose state at an Edit's position is read from the
 // file on disk.
 func (s langSyntax) followsFileStrings() bool {
-	return s.python || s.markdown || s.lua || s.double != tripleNone || s.single != tripleNone
+	return s.python || s.markdown || s.lua || s.comment == commentSemicolon ||
+		s.double != tripleNone || s.single != tripleNone
 }
 
 // hasTripleQuote reports whether line holds three q bytes starting at i.
@@ -259,7 +262,39 @@ func scanSegment(
 		return idx, endState, false
 	}
 
+	if syntax.comment == commentSemicolon {
+		idx, endState = scanSandbox(line, state)
+
+		return idx, endState, false
+	}
+
 	return scanQuotedSegment(line, state, syntax)
+}
+
+// Sandbox raw strings end at the next quote even after a backslash.
+func scanSandbox(line string, state stringState) (int, stringState) {
+	for i := 0; i < len(line); i++ {
+		switch {
+		case state == stateSandboxString && line[i] == '\\':
+			i++
+		case state != stateCode:
+			if line[i] == '"' {
+				state = stateCode
+			}
+		case line[i] == ';':
+			return i, stateCode
+		case line[i] == '"':
+			state = stateSandboxString
+		case strings.HasPrefix(line[i:], `#"`):
+			state = stateSandboxRaw
+			i++
+		case strings.HasPrefix(line[i:], `#\`):
+			// A character literal can contain the quote or semicolon itself.
+			i += len(`#\`)
+		}
+	}
+
+	return -1, state
 }
 
 func scanQuotedSegment(line string, state stringState, syntax langSyntax) (int, stringState, bool) {
@@ -289,13 +324,6 @@ func scanQuotedSegment(line string, state stringState, syntax langSyntax) (int, 
 			}
 		case opened != stateCode:
 			state, i = opened, i+tripleQuoteTail
-		case syntax.comment == commentSemicolon:
-			switch c {
-			case ';':
-				return i, state, false
-			case '"':
-				quote = c
-			}
 		case c == '\'' || c == '"':
 			quote = c
 		case syntax.comment == commentHash:
@@ -654,6 +682,7 @@ type commentScan struct {
 	leads           []editLead
 	lineLocalTriple bool
 	goSource        bool
+	matchFromMarker bool
 }
 
 // editLead is one place an Edit's new_string lands: the multi-line string
@@ -689,7 +718,7 @@ func (s commentScan) lineStart(state stringState) stringState {
 // so a fragment that begins inside (or closes) a docstring or inside a comment
 // is scanned correctly; with several matches it is scanned from each. The
 // file text after old_string lets a comment the fragment touches find the
-// declaration it documents. Only languages with triple-quoted strings carry
+// declaration it documents. Only languages with tracked multiline syntax carry
 // the file's string state; elsewhere block comments are not tracked, so a
 // backtick inside one would open a string that hides every later comment,
 // and the line starts in code with the text before the fragment made opaque.
