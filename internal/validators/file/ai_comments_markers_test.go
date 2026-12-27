@@ -8,6 +8,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/smykla-skalski/klaudiush/internal/validator"
 	"github.com/smykla-skalski/klaudiush/internal/validators/file"
 	"github.com/smykla-skalski/klaudiush/pkg/config"
 	"github.com/smykla-skalski/klaudiush/pkg/hook"
@@ -51,6 +52,21 @@ var _ = Describe("AICommentValidator in languages where # is code", func() {
 			ToolInput: hook.ToolInput{FilePath: path, Content: content},
 		}
 	}
+
+	It("checks semicolons outside Apple Sandbox strings and regexes", func() {
+		const rule = `(deny file-read-data (regex #"secrets\.yaml$") (regex #"\.env$") (subpath "/private/var/run"))`
+
+		for _, v := range []*file.AICommentValidator{strict, filler} {
+			check := func(content string) *validator.Result {
+				return v.Validate(context.Background(), writeCtx("/repo/iso.sb", content))
+			}
+			Expect(check(rule).Passed).To(BeTrue())
+			Expect(check(`(regex #"a;\"; Set x") (literal "; Set y")`).Passed).To(BeTrue())
+			Expect(check(rule + "; Set policy").Passed).To(BeFalse())
+			Expect(check(";; Set policy").Passed).To(BeFalse())
+			Expect(check(";").Passed).To(Equal(v == filler))
+		}
+	})
 
 	DescribeTable(
 		"strict mode does not report # syntax as a comment",

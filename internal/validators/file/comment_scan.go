@@ -51,6 +51,7 @@ const (
 	commentLoose commentStyle = iota
 	commentHash
 	commentSlash
+	commentSemicolon
 )
 
 // langSyntax is the comment and string syntax the scanner applies to a file.
@@ -80,6 +81,7 @@ var langSyntaxByExt = map[string]langSyntax{
 	".pyi": pythonSyntax,
 	".pyw": pythonSyntax,
 	".lua": {lua: true},
+	".sb":  {comment: commentSemicolon},
 	".toml": {
 		double:     tripleEscaped,
 		single:     tripleRaw,
@@ -257,6 +259,10 @@ func scanSegment(
 		return idx, endState, false
 	}
 
+	return scanQuotedSegment(line, state, syntax)
+}
+
+func scanQuotedSegment(line string, state stringState, syntax langSyntax) (int, stringState, bool) {
 	var quote byte
 
 	for i := 0; i < len(line); i++ {
@@ -283,6 +289,13 @@ func scanSegment(
 			}
 		case opened != stateCode:
 			state, i = opened, i+tripleQuoteTail
+		case syntax.comment == commentSemicolon:
+			switch c {
+			case ';':
+				return i, state, false
+			case '"':
+				quote = c
+			}
 		case c == '\'' || c == '"':
 			quote = c
 		case syntax.comment == commentHash:

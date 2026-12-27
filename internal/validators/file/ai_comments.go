@@ -23,6 +23,8 @@ var defaultAICommentPatterns = aiCommentPatterns(`(^\s*|\s)(//|#)`)
 
 var luaAICommentPatterns = aiCommentPatterns(`--(?:\[=*\[)?`)
 
+var sandboxAICommentPatterns = aiCommentPatterns(`;+`)
+
 func aiCommentPatterns(marker string) []string {
 	return []string{
 		// A comment opening (optionally after "the"/"a") with a verb whose only
@@ -153,6 +155,10 @@ func isShebangOrDocMarker(body string) bool {
 
 // commentBody strips the marker at idx, including Lua long-bracket openers.
 func commentBody(line string, idx int) string {
+	if line[idx] == ';' {
+		return strings.TrimLeft(line[idx:], ";")
+	}
+
 	if line[idx] == '#' {
 		return line[idx+1:]
 	}
@@ -172,9 +178,10 @@ func commentBody(line string, idx int) string {
 // mode it blocks only comments matching the configured patterns.
 type AICommentValidator struct {
 	validator.BaseValidator
-	config      *config.AICommentValidatorConfig
-	patterns    []*regexp.Regexp
-	luaPatterns []*regexp.Regexp
+	config          *config.AICommentValidatorConfig
+	patterns        []*regexp.Regexp
+	luaPatterns     []*regexp.Regexp
+	sandboxPatterns []*regexp.Regexp
 }
 
 // NewAICommentValidator creates a new AICommentValidator.
@@ -191,8 +198,11 @@ func NewAICommentValidator(
 	v.patterns = compilePatterns(log, "AI comment", v.getPatterns())
 
 	v.luaPatterns = v.patterns
+	v.sandboxPatterns = v.patterns
+
 	if cfg == nil || len(cfg.Patterns) == 0 {
 		v.luaPatterns = compilePatterns(log, "Lua AI comment", luaAICommentPatterns)
+		v.sandboxPatterns = compilePatterns(log, "Sandbox AI comment", sandboxAICommentPatterns)
 	}
 
 	return v
@@ -235,6 +245,8 @@ func (v *AICommentValidator) Validate(
 	patterns := v.patterns
 	if scan.syntax.lua {
 		patterns = v.luaPatterns
+	} else if scan.syntax.comment == commentSemicolon {
+		patterns = v.sandboxPatterns
 	}
 
 	violations := findAICommentViolations(
