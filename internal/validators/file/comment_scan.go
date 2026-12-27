@@ -283,6 +283,8 @@ func scanSandbox(line string, state stringState) (int, stringState) {
 			}
 		case line[i] == ';':
 			return i, stateCode
+		case strings.HasPrefix(line[i:], "#!"):
+			return -1, stateCode
 		case line[i] == '"':
 			state = stateSandboxString
 		case strings.HasPrefix(line[i:], `#"`):
@@ -291,10 +293,27 @@ func scanSandbox(line string, state stringState) (int, stringState) {
 		case strings.HasPrefix(line[i:], `#\`):
 			// A character literal can contain the quote or semicolon itself.
 			i += len(`#\`)
+		default:
+			i = sandboxTokenEnd(line, i)
 		}
 	}
 
 	return -1, state
+}
+
+// A quote starts a string at a token boundary but belongs to an atom inside it.
+func sandboxTokenEnd(line string, i int) int {
+	const delimiters = " \t\r\n()[];"
+
+	if strings.ContainsRune(delimiters+"'`,", rune(line[i])) {
+		return i
+	}
+
+	if n := strings.IndexAny(line[i:], delimiters); n >= 0 {
+		return i + n - 1
+	}
+
+	return len(line) - 1
 }
 
 func scanQuotedSegment(line string, state stringState, syntax langSyntax) (int, stringState, bool) {

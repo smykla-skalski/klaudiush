@@ -91,6 +91,13 @@ var _ = Describe("AICommentValidator in languages where # is code", func() {
 		Entry("after multiline raw string", "(literal #\"/a\nb\") ; Set policy", false, false),
 		Entry("slash prefix", ";/Set policy", false, true),
 		Entry("bang prefix", ";;!Set policy", false, true),
+		Entry("after a quoted directive", "#! 5\" display\n; Set policy", false, false),
+		Entry("directive body", "#! 5\" display ; Set policy", true, true),
+		Entry("inside a raw string", `(regex #"#!; Set policy")`, true, true),
+		Entry("after a quoted atom", `(define q 'a"b) ; Set policy`, false, false),
+		Entry("after an atom without space", `(define q 'a"b; Set policy`, false, false),
+		Entry("quoted string", `(define q '"; Set policy")`, true, true),
+		Entry("atom followed by string", `(define q 'a"b) (literal "/a; Set y")`, true, true),
 	)
 
 	DescribeTable("Apple Sandbox Edit keeps the source prefix",

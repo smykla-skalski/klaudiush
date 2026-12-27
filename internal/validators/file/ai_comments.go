@@ -3,6 +3,7 @@ package file
 import (
 	"cmp"
 	"context"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -234,6 +235,10 @@ func (v *AICommentValidator) Validate(
 	}
 
 	path := hookCtx.GetFilePath()
+	if hookCtx.Derived && path == os.DevNull {
+		return validator.Pass()
+	}
+
 	strict := v.strictForPath(path)
 	allowTestPhaseMarkers := allowsTestPhaseMarkers(path)
 
