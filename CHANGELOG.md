@@ -5,6 +5,14 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.37](https://github.com/smykla-skalski/klaudiush/compare/v1.44.36...v1.44.37) (2026-12-27)
+
+### Bug Fixes
+
+* **deps:** update ginkgo to v2.39.1 ([#1060](https://github.com/smykla-skalski/klaudiush/issues/1060)) ([ec77273](https://github.com/smykla-skalski/klaudiush/commit/ec7727306927534377fb21b5c1decee04415d812))
+* **deps:** update module github.com/onsi/gomega to v1.47.1 ([#1054](https://github.com/smykla-skalski/klaudiush/issues/1054)) ([3ec421f](https://github.com/smykla-skalski/klaudiush/commit/3ec421fd5db915c13ebd8c9675167526ec8ac816))
+* **validators:** parse sandbox profile comments ([#1061](https://github.com/smykla-skalski/klaudiush/issues/1061)) ([1697df0](https://github.com/smykla-skalski/klaudiush/commit/1697df01fbd4757871a458400ec82036ba1618fd))
+
 ## [1.44.36](https://github.com/smykla-skalski/klaudiush/compare/v1.44.35...v1.44.36) (2026-12-26)
 
 ### Bug Fixes
