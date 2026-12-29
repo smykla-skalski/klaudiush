@@ -2,7 +2,11 @@
 # configuration change
 
 exec git init -q .
+mkdir sub
+cd sub
 exec klaudiush suggest
+cd ..
+! exists sub/KLAUDIUSH.md
 stdout 'Included KLAUDIUSH.md from AGENTS.md'
 grep '^# Mine$' AGENTS.md
 grep '@KLAUDIUSH.md' AGENTS.md

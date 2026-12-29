@@ -46,14 +46,26 @@ func readTarget(path string) (string, error) {
 	return string(content), nil
 }
 
+// resolveAbs returns the absolute path with every symlink followed.
+func resolveAbs(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", errors.Wrap(err, "resolving absolute path")
+	}
+
+	resolved, err := filepath.EvalSymlinks(abs)
+
+	return resolved, errors.Wrap(err, "resolving symlinks")
+}
+
 // within resolves path and reports whether it stays inside dir.
 func within(dir, path string) (string, bool) {
-	realDir, err := filepath.EvalSymlinks(dir)
+	realDir, err := resolveAbs(dir)
 	if err != nil {
 		return "", false
 	}
 
-	resolved, err := filepath.EvalSymlinks(path)
+	resolved, err := resolveAbs(path)
 	if err != nil {
 		return "", false
 	}
@@ -85,14 +97,22 @@ func (g *Generator) Apply(path string) error {
 }
 
 // Include makes the instruction files in dir load the rules file, and names
-// the files it changed. AGENTS.md is created when dir has none of them.
+// the files it changed. AGENTS.md is created when it is missing.
 func (g *Generator) Include(dir string) ([]string, error) {
 	var (
 		changed []string
 		seen    []string
 		failed  error
-		found   bool
 	)
+
+	primary := filepath.Join(dir, agentFiles[0])
+	if _, err := os.Lstat(primary); errors.Is(err, os.ErrNotExist) {
+		if err := g.WriteFile(primary, includeLine+"\n"); err != nil {
+			return nil, errors.Wrap(err, agentFiles[0])
+		}
+
+		changed = append(changed, agentFiles[0])
+	}
 
 	for _, name := range agentFiles {
 		path := filepath.Join(dir, name)
@@ -100,12 +120,11 @@ func (g *Generator) Include(dir string) ([]string, error) {
 			continue
 		}
 
-		found = true
-
 		resolved, ok := within(dir, path)
 		if !ok {
 			failed = errors.Join(failed, errors.Newf(
-				"%s points outside this directory, add %q to it yourself", name, includeLine))
+				"%s does not resolve to a file in this directory, add %q to it yourself",
+				name, includeLine))
 
 			continue
 		}
@@ -140,15 +159,7 @@ func (g *Generator) Include(dir string) ([]string, error) {
 		changed = append(changed, name)
 	}
 
-	if found {
-		return changed, failed
-	}
-
-	if err := g.WriteFile(filepath.Join(dir, agentFiles[0]), includeLine+"\n"); err != nil {
-		return nil, errors.Wrap(err, agentFiles[0])
-	}
-
-	return agentFiles[:1], nil
+	return changed, failed
 }
 
 // Refresh rewrites the generated rules file of root when its rules differ

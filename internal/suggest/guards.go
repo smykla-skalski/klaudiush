@@ -104,6 +104,15 @@ func describeWhy(rule config.RuleConfig) string {
 	return rule.Description
 }
 
+// inCode keeps configured strings from closing the code span they render in.
+func inCode(values []string) []string {
+	for i, value := range values {
+		values[i] = strings.ReplaceAll(value, "`", "'")
+	}
+
+	return values
+}
+
 // oneLine keeps a configured string from adding lines or comment markers to
 // the generated file.
 func oneLine(value string) string {
@@ -150,18 +159,18 @@ func sanitize(data *SuggestData) {
 		rule.Name = oneLine(rule.Name)
 		rule.Validator = oneLine(rule.Validator)
 		rule.Action = oneLine(rule.Action)
-		rule.When = oneLine(rule.When)
+		rule.When = strings.ReplaceAll(oneLine(rule.When), "`", "'")
 		rule.Why = oneLine(rule.Why)
 	}
 
 	guards := data.Guards
-	guards.ProtectedPaths = oneLines(guards.ProtectedPaths)
+	guards.ProtectedPaths = inCode(oneLines(guards.ProtectedPaths))
 	guards.TrustedServers = oneLines(guards.TrustedServers)
 	guards.TrustedSources = oneLines(guards.TrustedSources)
 	guards.ToolPhaseChecks = oneLines(guards.ToolPhaseChecks)
 
 	for i := range guards.Checks {
 		guards.Checks[i].Name = oneLine(guards.Checks[i].Name)
-		guards.Checks[i].Commands = oneLines(guards.Checks[i].Commands)
+		guards.Checks[i].Commands = inCode(oneLines(guards.Checks[i].Commands))
 	}
 }

@@ -48,6 +48,22 @@ func ResolveProjectRootWithDirs(homeDir, workDir string) (string, error) {
 	return baseDir, nil
 }
 
+// ResolveRulesRoot returns the directory that holds the generated rules file:
+// the git repository root, or the project root outside a repository. A config
+// shared by several repositories does not move the file out of them.
+func ResolveRulesRoot(workDir string) (string, error) {
+	baseDir, err := resolveBaseWorkDir(workDir)
+	if err != nil {
+		return "", err
+	}
+
+	if gitRoot := resolveGitProjectRoot(baseDir); gitRoot != "" {
+		return gitRoot, nil
+	}
+
+	return ResolveProjectRoot(baseDir)
+}
+
 func resolveBaseWorkDir(workDir string) (string, error) {
 	if workDir == "" {
 		cwd, err := os.Getwd()

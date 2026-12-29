@@ -60,8 +60,10 @@ var _ = Describe("Sync", func() {
 		loads = 0
 	})
 
-	It("creates AGENTS.md when there is no instruction file", func() {
-		Expect(addInclude()).To(Equal([]string{"AGENTS.md"}))
+	It("creates a missing AGENTS.md next to other instruction files", func() {
+		write("CLAUDE.md", "mine\n")
+
+		Expect(addInclude()).To(Equal([]string{"AGENTS.md", "CLAUDE.md"}))
 		Expect(read("AGENTS.md")).To(Equal(include))
 	})
 
@@ -80,13 +82,23 @@ var _ = Describe("Sync", func() {
 		Expect(info.Mode() & os.ModeSymlink).NotTo(BeZero())
 	})
 
+	It("follows links that stay inside a relative directory", func() {
+		write("AGENTS.md", "# Mine\n")
+		Expect(os.Symlink(filepath.Join(root, "AGENTS.md"), filepath.Join(root, "CLAUDE.md"))).
+			To(Succeed())
+		GinkgoT().Chdir(root)
+
+		Expect(suggest.NewGenerator(withTitle(50), "test").Include(".")).
+			To(Equal([]string{"AGENTS.md"}))
+	})
+
 	It("does not write through a link out of the directory", func() {
 		outside := filepath.Join(GinkgoT().TempDir(), "AGENTS.md")
 		Expect(os.WriteFile(outside, []byte("global\n"), 0o600)).To(Succeed())
 		Expect(os.Symlink(outside, filepath.Join(root, "AGENTS.md"))).To(Succeed())
 
 		changed, err := addInclude()
-		Expect(err).To(MatchError(ContainSubstring("outside")))
+		Expect(err).To(MatchError(ContainSubstring("does not resolve")))
 		Expect(changed).To(BeEmpty())
 		Expect(os.ReadFile(outside)).To(Equal([]byte("global\n")))
 	})

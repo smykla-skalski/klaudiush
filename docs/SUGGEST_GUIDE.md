@@ -4,13 +4,13 @@
 
 ## Set up
 
-Run this in the project root:
+Run this anywhere in the repository; the files go to its root:
 
 ```bash
 klaudiush suggest
 ```
 
-It writes `KLAUDIUSH.md` and adds this line to `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`, creating `AGENTS.md` when none exists:
+It writes `KLAUDIUSH.md` and adds this line to `AGENTS.md`, creating it when missing, and to `CLAUDE.md` and `GEMINI.md` when they exist:
 
 ```markdown
 Follow the rules in @KLAUDIUSH.md before running commands or writing files.
@@ -19,6 +19,7 @@ Follow the rules in @KLAUDIUSH.md before running commands or writing files.
 A file that already mentions `@KLAUDIUSH.md` is not changed, and the rest of each file stays as it was.
 
 Claude Code and Gemini CLI load the file through the `@` import.
+Gemini CLI reads `GEMINI.md` by default, so create it before running `suggest`, or set `context.fileName` to `AGENTS.md`.
 Codex does not expand it, so there the line is only an instruction to read the file, and the rules reach the agent when it does.
 
 ## Automatic refresh

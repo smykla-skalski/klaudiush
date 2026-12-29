@@ -1,8 +1,11 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"time"
+
+	"github.com/cockroachdb/errors"
 
 	internalconfig "github.com/smykla-skalski/klaudiush/internal/config"
 	"github.com/smykla-skalski/klaudiush/internal/suggest"
@@ -42,8 +45,26 @@ func refreshRules(workDir string, log logger.Logger) string {
 	}
 }
 
+// loadRulesConfig loads the configuration the rules file describes. It takes
+// no hook flags, so `suggest` and every registered hook agree on the content.
+func loadRulesConfig(root string) (*config.Config, error) {
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return nil, errors.Wrap(err, "getting home directory")
+	}
+
+	loader, err := internalconfig.NewKoanfLoaderWithDirs(homeDir, root)
+	if err != nil {
+		return nil, errors.Wrap(err, "creating config loader")
+	}
+
+	cfg, err := loader.Load(nil)
+
+	return cfg, errors.Wrap(err, "loading configuration")
+}
+
 func runRulesRefresh(workDir string, log logger.Logger) string {
-	root, err := internalconfig.ResolveProjectRoot(workDir)
+	root, err := internalconfig.ResolveRulesRoot(workDir)
 	if err != nil {
 		log.Info("failed to resolve project root for rules refresh", "error", err)
 
@@ -51,7 +72,7 @@ func runRulesRefresh(workDir string, log logger.Logger) string {
 	}
 
 	changed, err := suggest.Refresh(root, version, func() (*config.Config, error) {
-		return loadConfig(log, workDir)
+		return loadRulesConfig(root)
 	})
 
 	var notices []string

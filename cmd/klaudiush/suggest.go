@@ -3,10 +3,12 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/cockroachdb/errors"
 	"github.com/spf13/cobra"
 
+	internalconfig "github.com/smykla-skalski/klaudiush/internal/config"
 	"github.com/smykla-skalski/klaudiush/internal/suggest"
 )
 
@@ -25,7 +27,7 @@ This gives Claude Code upfront knowledge of conventions, avoiding trial-and-erro
 validation failures.
 
 Without --output it also adds one line that loads the file to AGENTS.md,
-CLAUDE.md and GEMINI.md, creating AGENTS.md when there is none of them.
+creating it when missing, and to CLAUDE.md and GEMINI.md when they exist.
 Hooks refresh KLAUDIUSH.md in the project root when the configuration changes.
 
 Examples:
@@ -57,7 +59,7 @@ func init() {
 		&suggestOutput,
 		"output",
 		"",
-		"Output file path (default: ./KLAUDIUSH.md)",
+		"Output file path (default: KLAUDIUSH.md in the repository root)",
 	)
 }
 
@@ -68,9 +70,19 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 	}
 
 	// Determine output path
-	outputPath := suggestOutput
+	root, outputPath := "", suggestOutput
 	if outputPath == "" {
-		outputPath = suggest.DefaultFileName
+		root, err = internalconfig.ResolveRulesRoot("")
+		if err != nil {
+			return errors.Wrap(err, "resolving project root")
+		}
+
+		outputPath = filepath.Join(root, suggest.DefaultFileName)
+
+		cfg, err = loadRulesConfig(root)
+		if err != nil {
+			return err
+		}
 	}
 
 	gen := suggest.NewGenerator(cfg, version)
@@ -102,7 +114,7 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 		return nil
 	}
 
-	changed, err := gen.Include(".")
+	changed, err := gen.Include(root)
 	for _, name := range changed {
 		fmt.Printf("Included %s from %s\n", suggest.DefaultFileName, name)
 	}

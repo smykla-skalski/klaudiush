@@ -77,6 +77,8 @@ func (*Generator) WriteFile(filePath, content string) error {
 
 	if resolved, err := filepath.EvalSymlinks(filePath); err == nil {
 		filePath = resolved
+	} else if info, lerr := os.Lstat(filePath); lerr == nil && info.Mode()&os.ModeSymlink != 0 {
+		return errors.Newf("%s is a broken symlink", filePath)
 	}
 
 	if info, err := os.Stat(filePath); err == nil {
