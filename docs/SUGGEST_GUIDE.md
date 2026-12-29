@@ -10,7 +10,7 @@ Run this anywhere in the repository; the files go to its root:
 klaudiush suggest
 ```
 
-It writes `KLAUDIUSH.md` and adds this line to `AGENTS.md`, creating it when missing, and to `CLAUDE.md` and `GEMINI.md` when they exist:
+It writes `KLAUDIUSH.md` and adds this line to `AGENTS.md`, creating it when missing, and to `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md` and `GEMINI.md` when they exist:
 
 ```markdown
 Follow the rules in @KLAUDIUSH.md before running commands or writing files.
@@ -28,6 +28,7 @@ Every hook run compares the hash in `KLAUDIUSH.md` with the current configuratio
 A new klaudiush version with different wording counts as a change.
 
 - Only the generated `KLAUDIUSH.md` in the project root is refreshed.
+- It describes the configuration seen from the root, so a `.klaudiush/config.toml` in a subdirectory is enforced there but not listed.
 - A symlink that leads out of the project is ignored.
 - A read-only file is reported in the hook message and never blocks.
 - The include lines are not touched, so a removed one stays removed.

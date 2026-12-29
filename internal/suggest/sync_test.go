@@ -82,6 +82,18 @@ var _ = Describe("Sync", func() {
 		Expect(info.Mode() & os.ModeSymlink).NotTo(BeZero())
 	})
 
+	It("includes from Claude's own files with a path relative to each", func() {
+		Expect(os.Mkdir(filepath.Join(root, ".claude"), 0o700)).To(Succeed())
+		write(".claude/CLAUDE.md", "mine\n")
+		write("CLAUDE.local.md", "local\n")
+
+		Expect(
+			addInclude(),
+		).To(Equal([]string{"AGENTS.md", "CLAUDE.local.md", ".claude/CLAUDE.md"}))
+		Expect(read(".claude/CLAUDE.md")).To(ContainSubstring("rules in @../KLAUDIUSH.md before"))
+		Expect(addInclude()).To(BeEmpty())
+	})
+
 	It("follows links that stay inside a relative directory", func() {
 		write("AGENTS.md", "# Mine\n")
 		Expect(os.Symlink(filepath.Join(root, "AGENTS.md"), filepath.Join(root, "CLAUDE.md"))).

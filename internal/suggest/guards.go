@@ -113,10 +113,12 @@ func inCode(values []string) []string {
 	return values
 }
 
+var lineBreaks = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
+
 // oneLine keeps a configured string from adding lines or comment markers to
 // the generated file.
 func oneLine(value string) string {
-	value = strings.Join(strings.Fields(value), " ")
+	value = lineBreaks.Replace(value)
 
 	return strings.ReplaceAll(value, "<!--", "<! --")
 }

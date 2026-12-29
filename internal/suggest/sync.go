@@ -23,8 +23,11 @@ const (
 	maxTargetSize = 1 << 20
 )
 
-// agentFiles are the instruction files agents load.
-var agentFiles = []string{"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
+// agentFiles are the instruction files agents load. Claude Code skips
+// AGENTS.md when one of its own files exists, so those are listed too.
+var agentFiles = []string{
+	"AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", "GEMINI.md",
+}
 
 // readTarget returns the content of a regular file of a sane size.
 func readTarget(path string) (string, error) {
@@ -142,7 +145,12 @@ func (g *Generator) Include(dir string) ([]string, error) {
 			continue
 		}
 
-		if strings.Contains(content, includeToken) {
+		token := includeToken
+		if strings.Contains(name, "/") {
+			token = "@../" + DefaultFileName
+		}
+
+		if strings.Contains(content, token) {
 			continue
 		}
 
@@ -150,7 +158,10 @@ func (g *Generator) Include(dir string) ([]string, error) {
 			content += "\n\n"
 		}
 
-		if err := g.WriteFile(resolved, content+includeLine+"\n"); err != nil {
+		if err := g.WriteFile(
+			resolved,
+			content+strings.Replace(includeLine, includeToken, token, 1)+"\n",
+		); err != nil {
 			failed = errors.Join(failed, errors.Wrap(err, name))
 
 			continue
