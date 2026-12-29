@@ -234,6 +234,11 @@ message = "Direct push to main is not allowed. Use a pull request."
 
 Rules support glob and regex patterns (auto-detected), priority ordering, validator scoping (`git.push` or `git.*`), and negation. See the [rules guide](docs/RULES_GUIDE.md) and [`examples/rules/`](examples/rules/).
 
+### Telling the agent the rules up front
+
+`klaudiush suggest` writes the active rules to `KLAUDIUSH.md`, includes it from `AGENTS.md`, and hooks refresh it when the configuration changes.
+See the [rules file guide](docs/SUGGEST_GUIDE.md).
+
 ### Exception workflow
 
 Bypass a validation block by adding an exception token to the command:

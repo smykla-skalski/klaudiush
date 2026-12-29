@@ -37,15 +37,17 @@ func ComputeHash(cfg *config.Config) (string, error) {
 	seeds := collectSeedPairs()
 
 	payload := map[string]any{
-		"commit":  collected.Commit,
-		"push":    collected.Push,
-		"branch":  collected.Branch,
-		"pr":      collected.PR,
-		"linters": collected.Linters,
-		"secrets": collected.Secrets,
-		"shell":   collected.Shell,
-		"rules":   collected.Rules,
-		"seeds":   seeds,
+		"commit":   collected.Commit,
+		"push":     collected.Push,
+		"branch":   collected.Branch,
+		"pr":       collected.PR,
+		"linters":  collected.Linters,
+		"secrets":  collected.Secrets,
+		"shell":    collected.Shell,
+		"rules":    collected.Rules,
+		"seeds":    seeds,
+		"guards":   collected.Guards,
+		"template": templateText,
 	}
 
 	data, err := json.Marshal(payload)

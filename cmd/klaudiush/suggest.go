@@ -24,8 +24,12 @@ var suggestCmd = &cobra.Command{
 This gives Claude Code upfront knowledge of conventions, avoiding trial-and-error
 validation failures.
 
+Without --output it also adds one line that loads the file to AGENTS.md,
+CLAUDE.md and GEMINI.md, creating AGENTS.md when there is none of them.
+Hooks refresh KLAUDIUSH.md in the project root when the configuration changes.
+
 Examples:
-  klaudiush suggest                    # Write KLAUDIUSH.md to current directory
+  klaudiush suggest                    # Write KLAUDIUSH.md and include it
   klaudiush suggest --dry-run          # Print to stdout without writing
   klaudiush suggest --check            # Check if KLAUDIUSH.md is up-to-date
   klaudiush suggest --output path.md   # Write to custom path`,
@@ -66,7 +70,7 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 	// Determine output path
 	outputPath := suggestOutput
 	if outputPath == "" {
-		outputPath = "KLAUDIUSH.md"
+		outputPath = suggest.DefaultFileName
 	}
 
 	gen := suggest.NewGenerator(cfg, version)
@@ -76,27 +80,34 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 		return runSuggestCheck(gen, outputPath)
 	}
 
-	// Generate content
-	content, err := gen.Generate()
-	if err != nil {
-		return errors.Wrap(err, "generating KLAUDIUSH.md")
-	}
-
 	// Dry-run mode: print to stdout
 	if suggestDryRun {
+		content, genErr := gen.Generate()
+		if genErr != nil {
+			return errors.Wrap(genErr, "generating KLAUDIUSH.md")
+		}
+
 		fmt.Print(content)
 
 		return nil
 	}
 
-	// Write file
-	if err := gen.WriteFile(outputPath, content); err != nil {
-		return errors.Wrap(err, "writing KLAUDIUSH.md")
+	if err = gen.Apply(outputPath); err != nil {
+		return errors.Wrapf(err, "writing %s", outputPath)
 	}
 
 	fmt.Printf("Generated %s\n", outputPath)
 
-	return nil
+	if suggestOutput != "" {
+		return nil
+	}
+
+	changed, err := gen.Include(".")
+	for _, name := range changed {
+		fmt.Printf("Included %s from %s\n", suggest.DefaultFileName, name)
+	}
+
+	return errors.Wrap(err, "including the rules file")
 }
 
 func runSuggestCheck(gen *suggest.Generator, outputPath string) error {

@@ -80,9 +80,8 @@ Forbidden: {{join .PR.ForbiddenPatterns ", "}}
 {{- if .Linters}}
 
 ## Linters
-
-{{- range .Linters}}
-- {{.FileType}} → {{.Tool}}
+{{range .Linters}}
+- ` + "`" + `{{.FileType}}` + "`" + ` → {{.Tool}}
 {{- end}}
 {{- end}}
 {{- if .Secrets}}
@@ -101,19 +100,61 @@ Never commit API keys, tokens, passwords, or private keys.
 Escape backticks in all commands. Use single quotes when no variable interpolation needed.
 {{- end}}
 {{- end}}
+
+## Commands klaudiush must be able to read
+
+Write program names, git subcommands and paths literally.
+Do not build commands from variables, command output or ` + "`" + `eval` + "`" + `.
+Do not write a script and run it in the same command.
+{{- with .Guards}}
+{{- if .Protection}}
+
+## Protected files
+
+Do not change klaudiush configuration or agent hook settings.
+{{- range .ProtectedPaths}}
+Do not change ` + "`" + `{{.}}` + "`" + `.
+{{- end}}
+{{- end}}
+{{- if .MCPTrust}}
+
+## MCP servers
+
+Call tools only from trusted MCP servers.
+{{- if .TrustedServers}}
+Trusted servers: {{join .TrustedServers ", "}}.
+{{- end}}
+{{- if .TrustedSources}}
+Trusted sources: {{join .TrustedSources ", "}}.
+{{- end}}
+{{- end}}
+{{- if .Checks}}
+
+## Required checks
+
+These must pass on the current content before you finish.
+{{range .Checks}}
+- {{.Name}}: ` + "`" + `{{join .Commands "` + "`" + `, ` + "`" + `"}}` + "`" + `
+{{- end}}
+{{- if .ToolPhaseChecks}}
+
+Until {{join .ToolPhaseChecks ", "}} pass, only reading and verification tools work.
+{{- end}}
+{{- end}}
+{{- end}}
 {{- if .Rules}}
 
 ## Custom Rules
-
-{{- range .Rules}}
-- {{.Name}} ({{.Validator}}): {{.Action}}
+{{range .Rules}}
+- {{.Name}}{{if .Validator}} ({{.Validator}}){{end}}: {{.Action}}
+{{- if .When}} when ` + "`" + `{{.When}}` + "`" + `{{end}}
+{{- if .Why}} - {{.Why}}{{end}}
 {{- end}}
 {{- end}}
 {{- if .Cascades}}
 
 ## Cascades
-
-{{- range .Cascades}}
+{{range .Cascades}}
 - {{.SourceCode}} fix → expect {{.TargetCode}}
 {{- end}}
 {{- end}}

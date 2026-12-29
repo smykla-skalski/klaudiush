@@ -1,0 +1,36 @@
+# Test: suggest includes the rules file, and a hook refreshes it after a
+# configuration change
+
+exec git init -q .
+exec klaudiush suggest
+stdout 'Included KLAUDIUSH.md from AGENTS.md'
+grep '^# Mine$' AGENTS.md
+grep '@KLAUDIUSH.md' AGENTS.md
+grep 'Title ≤50 chars' KLAUDIUSH.md
+
+mkdir .klaudiush
+cp title.toml .klaudiush/config.toml
+cp plain.md AGENTS.md
+
+stdin input.json
+exec klaudiush --hook-type PreToolUse
+stdout 'rules changed, updated KLAUDIUSH.md'
+grep 'Title ≤60 chars' KLAUDIUSH.md
+! grep '@KLAUDIUSH.md' AGENTS.md
+
+stdin input.json
+exec klaudiush --hook-type PreToolUse
+! stdout 'rules changed'
+
+! exec klaudiush suggest --output AGENTS.md
+stderr 'not overwriting'
+
+-- AGENTS.md --
+# Mine
+-- plain.md --
+# Mine
+-- title.toml --
+[validators.git.commit.message]
+title_max_length = 60
+-- input.json --
+{"tool_name":"Bash","tool_input":{"command":"ls"}}

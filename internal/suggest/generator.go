@@ -16,6 +16,8 @@ const (
 
 	// dirPermissions is the permission mode for parent directories.
 	dirPermissions = 0o755
+
+	writeBits = 0o222
 )
 
 // Generator orchestrates KLAUDIUSH.md generation.
@@ -67,22 +69,46 @@ func (g *Generator) Check(filePath string) (bool, error) {
 	return currentHash == existingHash, nil
 }
 
-// WriteFile writes content to a file atomically using tmp+rename.
+// WriteFile writes content to a file atomically using tmp+rename. A symlink
+// keeps pointing at its target, an existing file keeps its mode, and a
+// read-only file is left alone.
 func (*Generator) WriteFile(filePath, content string) error {
+	mode := os.FileMode(filePermissions)
+
+	if resolved, err := filepath.EvalSymlinks(filePath); err == nil {
+		filePath = resolved
+	}
+
+	if info, err := os.Stat(filePath); err == nil {
+		mode = info.Mode().Perm()
+
+		if mode&writeBits == 0 {
+			return errors.Newf("%s is read-only", filePath)
+		}
+	}
+
 	dir := filepath.Dir(filePath)
 	if err := os.MkdirAll(dir, dirPermissions); err != nil {
 		return errors.Wrap(err, "creating output directory")
 	}
 
-	tmpPath := filePath + ".tmp"
+	tmp, err := os.CreateTemp(dir, ".klaudiush-*")
+	if err != nil {
+		return errors.Wrap(err, "creating temp file")
+	}
 
-	if err := os.WriteFile(tmpPath, []byte(content), filePermissions); err != nil {
+	defer func() { _ = os.Remove(tmp.Name()) }()
+
+	_, err = tmp.WriteString(content)
+	if err = errors.CombineErrors(err, tmp.Close()); err != nil {
 		return errors.Wrap(err, "writing temp file")
 	}
 
-	if err := os.Rename(tmpPath, filePath); err != nil {
-		_ = os.Remove(tmpPath)
+	if err := os.Chmod(tmp.Name(), mode); err != nil {
+		return errors.Wrap(err, "setting file mode")
+	}
 
+	if err := os.Rename(tmp.Name(), filePath); err != nil {
 		return errors.Wrap(err, "renaming temp file")
 	}
 
