@@ -140,6 +140,16 @@ var _ = Describe("Sync", func() {
 		Expect(loads).To(BeZero())
 	})
 
+	It("keeps refreshing after an earlier version is restored", func() {
+		Expect(apply(suggest.DefaultFileName)).To(Succeed())
+		first := read(suggest.DefaultFileName)
+
+		Expect(refresh(withTitle(60))).To(BeTrue())
+
+		write(suggest.DefaultFileName, first)
+		Expect(refresh(withTitle(60))).To(BeTrue())
+	})
+
 	It("leaves a generated file this machine did not write", func() {
 		Expect(suggest.NewGenerator(withTitle(50), "test").
 			Apply(filepath.Join(root, suggest.DefaultFileName))).To(Succeed())

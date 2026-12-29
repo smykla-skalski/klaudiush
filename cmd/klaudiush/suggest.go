@@ -112,12 +112,15 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 
 	fmt.Printf("Generated %s\n", outputPath)
 
-	if suggestOutput != "" {
-		return nil
+	// Only a KLAUDIUSH.md is ever refreshed, however it was asked for.
+	if filepath.Base(outputPath) == suggest.DefaultFileName {
+		if err = suggest.Register(outputPath); err != nil {
+			return errors.Wrap(err, "recording the rules file for refresh")
+		}
 	}
 
-	if err = suggest.Register(outputPath); err != nil {
-		return errors.Wrap(err, "recording the rules file for refresh")
+	if suggestOutput != "" {
+		return nil
 	}
 
 	changed, err := gen.Include(root)

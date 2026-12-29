@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/cockroachdb/errors"
@@ -18,6 +19,9 @@ const (
 	registryTimeout = 250 * time.Millisecond
 	registryDirMode = 0o700
 	registryMode    = 0o600
+	// keptHashes is how many versions of a file stay recorded, so restoring
+	// an earlier one from git does not stop the refresh.
+	keptHashes = 20
 )
 
 // registryPath names the record of the rules files written on this machine.
@@ -25,9 +29,9 @@ func registryPath() string {
 	return filepath.Join(xdg.StateDir(), registryName)
 }
 
-// readRegistry maps each recorded file to the hash klaudiush wrote into it.
-func readRegistry() (map[string]string, error) {
-	records := map[string]string{}
+// readRegistry maps each recorded file to the hashes klaudiush wrote into it.
+func readRegistry() (map[string][]string, error) {
+	records := map[string][]string{}
 
 	content, err := os.ReadFile(registryPath())
 
@@ -63,12 +67,17 @@ func Register(path string) error {
 		return errors.Newf("%s has no klaudiush hash", path)
 	}
 
-	record := registryPath()
-	if err = os.MkdirAll(filepath.Dir(record), registryDirMode); err != nil {
+	return record(resolved, match[hashSubmatchValueIdx])
+}
+
+// record adds hash to the versions written at path.
+func record(path, hash string) error {
+	file := registryPath()
+	if err := os.MkdirAll(filepath.Dir(file), registryDirMode); err != nil {
 		return errors.Wrap(err, "creating the state directory")
 	}
 
-	lock, err := filelock.Acquire(record+registryLock, registryTimeout)
+	lock, err := filelock.Acquire(file+registryLock, registryTimeout)
 	if err != nil {
 		return errors.Wrap(err, "locking the rules file record")
 	}
@@ -80,18 +89,20 @@ func Register(path string) error {
 		return err
 	}
 
-	records[resolved] = match[hashSubmatchValueIdx]
+	hashes := slices.DeleteFunc(records[path], func(h string) bool { return h == hash })
+	hashes = append(hashes, hash)
+	records[path] = hashes[max(0, len(hashes)-keptHashes):]
 
 	encoded, err := json.Marshal(records)
 	if err != nil {
 		return errors.Wrap(err, "encoding the rules file record")
 	}
 
-	if _, err := os.Stat(record); errors.Is(err, os.ErrNotExist) {
-		if err := os.WriteFile(record, nil, registryMode); err != nil {
+	if _, err := os.Stat(file); errors.Is(err, os.ErrNotExist) {
+		if err := os.WriteFile(file, nil, registryMode); err != nil {
 			return errors.Wrap(err, "creating the rules file record")
 		}
 	}
 
-	return (&Generator{}).WriteFile(record, string(encoded))
+	return (&Generator{}).WriteFile(file, string(encoded))
 }

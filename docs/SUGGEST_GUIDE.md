@@ -37,7 +37,7 @@ A new klaudiush version with different wording counts as a change.
 To stop the refresh, delete the first line of `KLAUDIUSH.md`.
 
 `klaudiush suggest --check` exits 1 when the file is stale, for use in CI.
-`--output` writes the file elsewhere without include lines or refresh, and never overwrites a file klaudiush did not generate.
+`--output` writes the file elsewhere without include lines, and never overwrites a file klaudiush did not generate.
 
 ## Before you commit the file
 

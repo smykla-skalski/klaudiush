@@ -193,7 +193,7 @@ func (g *Generator) Include(dir string) ([]string, error) {
 
 // Refresh rewrites the generated rules file of root when its rules differ
 // from the configuration load returns, and reports whether it did. Only a
-// file Register recorded, still holding the hash recorded for it, is touched,
+// file Register recorded, holding one of the hashes recorded for it, is touched,
 // and load is called for no other.
 func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error) {
 	path, ok := within(root, filepath.Join(root, DefaultFileName))
@@ -215,8 +215,13 @@ func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error
 		return false, err
 	}
 
-	written, ok := records[path]
-	if !ok || !strings.HasPrefix(content, hashPrefix+written+" -->") {
+	match := hashRegex.FindStringSubmatch(content)
+	if len(match) < hashSubmatchMinCount {
+		return false, nil
+	}
+
+	written := match[hashSubmatchValueIdx]
+	if !slices.Contains(records[path], written) {
 		return false, nil
 	}
 
@@ -241,9 +246,14 @@ func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error
 		return false, err
 	}
 
+	// Recorded first: a hook killed between the two steps keeps the refresh.
+	if err := record(path, hash); err != nil {
+		return false, err
+	}
+
 	if err := gen.WriteFile(path, document); err != nil {
 		return false, err
 	}
 
-	return true, Register(path)
+	return true, nil
 }
