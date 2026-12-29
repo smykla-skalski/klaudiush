@@ -5,6 +5,12 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.38](https://github.com/smykla-skalski/klaudiush/compare/v1.44.37...v1.44.38) (2026-12-29)
+
+### Bug Fixes
+
+* **deps:** update module github.com/go-viper/mapstructure/v2 to v2.6.0 ([#1062](https://github.com/smykla-skalski/klaudiush/issues/1062)) ([f96322b](https://github.com/smykla-skalski/klaudiush/commit/f96322b4249c8a22bd6d119346f3cc8587691acf))
+
 ## [1.44.37](https://github.com/smykla-skalski/klaudiush/compare/v1.44.36...v1.44.37) (2026-12-27)
 
 ### Bug Fixes
