@@ -75,3 +75,34 @@ var _ = Describe("ResolveProjectRoot", func() {
 		Expect(root).To(Equal(workDir))
 	})
 })
+
+var _ = Describe("ResolveRulesRoot", func() {
+	real := func(path string) string {
+		resolved, err := filepath.EvalSymlinks(path)
+		Expect(err).NotTo(HaveOccurred())
+
+		return resolved
+	}
+
+	It("returns the repository root even under a shared parent config", func() {
+		parent := GinkgoT().TempDir()
+		repo := filepath.Join(parent, "repo")
+		Expect(os.MkdirAll(filepath.Join(repo, "sub"), 0o700)).To(Succeed())
+		Expect(os.MkdirAll(filepath.Join(parent, ProjectConfigDir), 0o700)).To(Succeed())
+
+		_, err := gogit.PlainInit(repo, false)
+		Expect(err).NotTo(HaveOccurred())
+
+		root, err := ResolveRulesRoot(filepath.Join(repo, "sub"))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(real(root)).To(Equal(real(repo)))
+	})
+
+	It("falls back to the project root outside a repository", func() {
+		dir := GinkgoT().TempDir()
+
+		root, err := ResolveRulesRoot(dir)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(root).To(Equal(dir))
+	})
+})
