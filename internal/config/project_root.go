@@ -61,7 +61,23 @@ func ResolveRulesRoot(workDir string) (string, error) {
 		return gitRoot, nil
 	}
 
-	return ResolveProjectRoot(baseDir)
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return "", errors.Wrap(err, "getting home directory")
+	}
+
+	root, err := ResolveProjectRootWithDirs(homeDir, baseDir)
+	if err != nil {
+		return "", err
+	}
+
+	// A legacy ~/.klaudiush config is not a project: writing rules into the
+	// home directory would give them to every project below it.
+	if root == filepath.Clean(homeDir) {
+		return baseDir, nil
+	}
+
+	return root, nil
 }
 
 func resolveBaseWorkDir(workDir string) (string, error) {

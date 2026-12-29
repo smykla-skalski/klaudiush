@@ -77,7 +77,7 @@ var _ = Describe("ResolveProjectRoot", func() {
 })
 
 var _ = Describe("ResolveRulesRoot", func() {
-	real := func(path string) string {
+	resolve := func(path string) string {
 		resolved, err := filepath.EvalSymlinks(path)
 		Expect(err).NotTo(HaveOccurred())
 
@@ -95,14 +95,32 @@ var _ = Describe("ResolveRulesRoot", func() {
 
 		root, err := ResolveRulesRoot(filepath.Join(repo, "sub"))
 		Expect(err).NotTo(HaveOccurred())
-		Expect(real(root)).To(Equal(real(repo)))
+		Expect(resolve(root)).To(Equal(resolve(repo)))
 	})
 
-	It("falls back to the project root outside a repository", func() {
-		dir := GinkgoT().TempDir()
+	It("does not move to the home directory for a config kept there", func() {
+		home := GinkgoT().TempDir()
+		GinkgoT().Setenv("HOME", home)
+		Expect(os.MkdirAll(filepath.Join(home, ProjectConfigDir), 0o700)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(home, ProjectConfigDir, ProjectConfigFile), nil, 0o600)).
+			To(Succeed())
+
+		dir := filepath.Join(home, "scratch")
+		Expect(os.MkdirAll(dir, 0o700)).To(Succeed())
 
 		root, err := ResolveRulesRoot(dir)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(root).To(Equal(dir))
+		Expect(resolve(root)).To(Equal(resolve(dir)))
+	})
+
+	It("keeps the directory itself outside a repository", func() {
+		home := GinkgoT().TempDir()
+		GinkgoT().Setenv("HOME", home)
+		dir := filepath.Join(home, "plain")
+		Expect(os.MkdirAll(dir, 0o700)).To(Succeed())
+
+		root, err := ResolveRulesRoot(dir)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resolve(root)).To(Equal(resolve(dir)))
 	})
 })
