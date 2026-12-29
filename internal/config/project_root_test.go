@@ -105,6 +105,12 @@ var _ = Describe("ResolveRulesRoot", func() {
 		Expect(os.WriteFile(filepath.Join(home, ProjectConfigDir, ProjectConfigFile), nil, 0o600)).
 			To(Succeed())
 
+		// With an XDG global config the legacy file counts as a project one.
+		GinkgoT().Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+		global := filepath.Join(home, ".config", "klaudiush")
+		Expect(os.MkdirAll(global, 0o700)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(global, ProjectConfigFile), nil, 0o600)).To(Succeed())
+
 		dir := filepath.Join(home, "scratch")
 		Expect(os.MkdirAll(dir, 0o700)).To(Succeed())
 

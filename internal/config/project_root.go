@@ -73,11 +73,19 @@ func ResolveRulesRoot(workDir string) (string, error) {
 
 	// A legacy ~/.klaudiush config is not a project: writing rules into the
 	// home directory would give them to every project below it.
-	if root == filepath.Clean(homeDir) {
+	if sameDir(root, homeDir) {
 		return baseDir, nil
 	}
 
 	return root, nil
+}
+
+// sameDir reports whether two spellings name one directory.
+func sameDir(a, b string) bool {
+	first, firstErr := os.Stat(a)
+	second, secondErr := os.Stat(b)
+
+	return firstErr == nil && secondErr == nil && os.SameFile(first, second)
 }
 
 func resolveBaseWorkDir(workDir string) (string, error) {
