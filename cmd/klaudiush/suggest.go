@@ -27,8 +27,10 @@ This gives Claude Code upfront knowledge of conventions, avoiding trial-and-erro
 validation failures.
 
 Without --output it also adds one line that loads the file to AGENTS.md,
-creating it when missing, and to CLAUDE.md and GEMINI.md when they exist.
-Hooks refresh KLAUDIUSH.md in the project root when the configuration changes.
+creating it when missing, and to CLAUDE.md, CLAUDE.local.md,
+.claude/CLAUDE.md and GEMINI.md when they exist.
+Hooks refresh a KLAUDIUSH.md in the repository root when the configuration
+changes, only if suggest wrote it on this machine.
 
 Examples:
   klaudiush suggest                    # Write KLAUDIUSH.md and include it
@@ -112,6 +114,10 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 
 	if suggestOutput != "" {
 		return nil
+	}
+
+	if err = suggest.Register(outputPath); err != nil {
+		return errors.Wrap(err, "recording the rules file for refresh")
 	}
 
 	changed, err := gen.Include(root)

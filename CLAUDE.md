@@ -313,7 +313,7 @@ Opt-in `[protection]` and `[mcp_trust]` (both off by default; `PolicyValidatorFa
 
 ### Rules File (`internal/suggest/`, `cmd/klaudiush/suggest_refresh.go`)
 
-`Collect` reads enabled validators, custom rules and guards; a new blocking feature needs an entry there and in `template.go`. `sync.go` adds the `@KLAUDIUSH.md` include line. Every hook run calls `Refresh` for the generated `KLAUDIUSH.md` in the project root; it loads no config without that file, waits at most 500ms and only reports failures. See `docs/SUGGEST_GUIDE.md`.
+`Collect` reads enabled validators, custom rules and guards; a new blocking feature needs an entry there and in `template.go`. `sync.go` adds the `@KLAUDIUSH.md` include line. Every hook run calls `Refresh` for the generated `KLAUDIUSH.md` in the repository root, only when `registry.go` recorded that `suggest` wrote it on this machine; it loads no config otherwise, waits at most 500ms and only reports failures. See `docs/SUGGEST_GUIDE.md`.
 
 ## Hook output
 

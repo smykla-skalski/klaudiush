@@ -236,7 +236,7 @@ Rules support glob and regex patterns (auto-detected), priority ordering, valida
 
 ### Telling the agent the rules up front
 
-`klaudiush suggest` writes the active rules to `KLAUDIUSH.md`, includes it from `AGENTS.md`, and hooks refresh it when the configuration changes.
+`klaudiush suggest` writes the active rules to `KLAUDIUSH.md`, includes it from `AGENTS.md`, and hooks refresh the file you generated when the configuration changes.
 See the [rules file guide](docs/SUGGEST_GUIDE.md).
 
 ### Exception workflow

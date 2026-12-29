@@ -1,6 +1,7 @@
 # Test: suggest includes the rules file, and a hook refreshes it after a
 # configuration change
 
+env XDG_STATE_HOME=$WORK/state
 exec git init -q .
 mkdir sub
 cd sub
@@ -26,6 +27,15 @@ stdin input.json
 exec klaudiush --hook-type PreToolUse
 ! stdout 'rules changed'
 
+# A generated file another machine wrote is left alone
+env XDG_STATE_HOME=$WORK/other-state
+cp title.toml .klaudiush/config.toml
+cp theirs.md KLAUDIUSH.md
+stdin input.json
+exec klaudiush --hook-type PreToolUse
+! stdout 'rules changed'
+cmp KLAUDIUSH.md theirs.md
+
 ! exec klaudiush suggest --output AGENTS.md
 stderr 'not overwriting'
 
@@ -36,5 +46,8 @@ stderr 'not overwriting'
 -- title.toml --
 [validators.git.commit.message]
 title_max_length = 60
+-- theirs.md --
+<!-- klaudiush:hash:abcdef -->
+theirs
 -- input.json --
 {"tool_name":"Bash","tool_input":{"command":"ls"}}

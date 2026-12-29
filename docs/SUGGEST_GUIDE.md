@@ -25,6 +25,7 @@ Codex does not expand it, so there the line is only an instruction to read the f
 ## Automatic refresh
 
 Every hook run compares the hash in `KLAUDIUSH.md` with the current configuration and rewrites the file when they differ.
+This applies only to a file `suggest` wrote on this machine: a cloned or pulled one is left alone until you run `suggest` there.
 A new klaudiush version with different wording counts as a change.
 
 - Only the generated `KLAUDIUSH.md` in the project root is refreshed.

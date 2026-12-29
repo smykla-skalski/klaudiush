@@ -48,7 +48,12 @@ var _ = Describe("Sync", func() {
 	}
 
 	apply := func(name string) error {
-		return suggest.NewGenerator(withTitle(50), "test").Apply(filepath.Join(root, name))
+		path := filepath.Join(root, name)
+		if err := suggest.NewGenerator(withTitle(50), "test").Apply(path); err != nil {
+			return err
+		}
+
+		return suggest.Register(path)
 	}
 
 	addInclude := func() ([]string, error) {
@@ -57,6 +62,8 @@ var _ = Describe("Sync", func() {
 
 	BeforeEach(func() {
 		root = GinkgoT().TempDir()
+		GinkgoT().Setenv("XDG_STATE_HOME", GinkgoT().TempDir())
+
 		loads = 0
 	})
 
@@ -131,6 +138,55 @@ var _ = Describe("Sync", func() {
 		Expect(apply(suggest.DefaultFileName)).To(MatchError(ContainSubstring("not overwriting")))
 		Expect(read(suggest.DefaultFileName)).To(Equal("mine\n"))
 		Expect(loads).To(BeZero())
+	})
+
+	It("leaves a generated file this machine did not write", func() {
+		Expect(suggest.NewGenerator(withTitle(50), "test").
+			Apply(filepath.Join(root, suggest.DefaultFileName))).To(Succeed())
+
+		Expect(refresh(withTitle(60))).To(BeFalse())
+		Expect(loads).To(BeZero())
+	})
+
+	It("forgets a recorded path once another file takes it", func() {
+		Expect(apply(suggest.DefaultFileName)).To(Succeed())
+		write(suggest.DefaultFileName, "<!-- klaudiush:hash:abcdef -->\ntheirs\n")
+
+		Expect(refresh(withTitle(60))).To(BeFalse())
+		Expect(loads).To(BeZero())
+	})
+
+	It("relates the include to the file behind a symlink", func() {
+		Expect(os.Mkdir(filepath.Join(root, ".claude"), 0o700)).To(Succeed())
+		write(".claude/CLAUDE.md", "mine\n")
+		Expect(os.Symlink(".claude/CLAUDE.md", filepath.Join(root, "AGENTS.md"))).To(Succeed())
+
+		Expect(addInclude()).To(Equal([]string{"AGENTS.md"}))
+		Expect(read(".claude/CLAUDE.md")).To(ContainSubstring("rules in @../KLAUDIUSH.md before"))
+		Expect(addInclude()).To(BeEmpty())
+	})
+
+	It("uses a root include for a link pointing at a root file", func() {
+		Expect(os.Mkdir(filepath.Join(root, ".claude"), 0o700)).To(Succeed())
+		write("AGENTS.md", "mine\n")
+		Expect(os.Symlink("../AGENTS.md", filepath.Join(root, ".claude", "CLAUDE.md"))).
+			To(Succeed())
+
+		Expect(addInclude()).To(Equal([]string{"AGENTS.md"}))
+		Expect(read("AGENTS.md")).To(ContainSubstring("rules in @KLAUDIUSH.md before"))
+	})
+
+	It("drops line breaks at the ends of configured values", func() {
+		cfg := &config.Config{Rules: &config.RulesConfig{Rules: []config.RuleConfig{
+			{Name: "a", Action: &config.RuleActionConfig{Message: "no force\n"}},
+			{Name: "b", Action: &config.RuleActionConfig{Message: "\n"}},
+		}}}
+
+		content, err := suggest.NewGenerator(cfg, "test").Generate()
+		Expect(err).NotTo(HaveOccurred())
+		Expect(
+			strings.Split(content, "\n"),
+		).To(ContainElements("- a: block - no force", "- b: block"))
 	})
 
 	It("reports a read-only file without writing", func() {

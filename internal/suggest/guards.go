@@ -118,7 +118,7 @@ var lineBreaks = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 // oneLine keeps a configured string from adding lines or comment markers to
 // the generated file.
 func oneLine(value string) string {
-	value = lineBreaks.Replace(value)
+	value = strings.TrimSpace(lineBreaks.Replace(value))
 
 	return strings.ReplaceAll(value, "<!--", "<! --")
 }

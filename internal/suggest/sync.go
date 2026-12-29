@@ -78,6 +78,22 @@ func within(dir, path string) (string, bool) {
 	return resolved, err == nil && filepath.IsLocal(rel)
 }
 
+// includeFor returns the import of the rules file of dir, relative to the
+// file that will hold it.
+func includeFor(dir, file string) (string, error) {
+	realDir, err := resolveAbs(dir)
+	if err != nil {
+		return "", err
+	}
+
+	rel, err := filepath.Rel(filepath.Dir(file), filepath.Join(realDir, DefaultFileName))
+	if err != nil {
+		return "", errors.Wrap(err, "relating the rules file")
+	}
+
+	return "@" + filepath.ToSlash(rel), nil
+}
+
 // Apply writes the rules to path. A file klaudiush did not generate is left
 // alone.
 func (g *Generator) Apply(path string) error {
@@ -145,9 +161,11 @@ func (g *Generator) Include(dir string) ([]string, error) {
 			continue
 		}
 
-		token := includeToken
-		if strings.Contains(name, "/") {
-			token = "@../" + DefaultFileName
+		token, err := includeFor(dir, resolved)
+		if err != nil {
+			failed = errors.Join(failed, errors.Wrap(err, name))
+
+			continue
 		}
 
 		if strings.Contains(content, token) {
@@ -174,8 +192,9 @@ func (g *Generator) Include(dir string) ([]string, error) {
 }
 
 // Refresh rewrites the generated rules file of root when its rules differ
-// from the configuration load returns, and reports whether it did. load is
-// only called when the file exists.
+// from the configuration load returns, and reports whether it did. Only a
+// file Register recorded, still holding the hash recorded for it, is touched,
+// and load is called for no other.
 func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error) {
 	path, ok := within(root, filepath.Join(root, DefaultFileName))
 	if !ok {
@@ -191,6 +210,16 @@ func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error
 		return false, nil
 	}
 
+	records, err := readRegistry()
+	if err != nil {
+		return false, err
+	}
+
+	written, ok := records[path]
+	if !ok || !strings.HasPrefix(content, hashPrefix+written+" -->") {
+		return false, nil
+	}
+
 	cfg, err := load()
 	if err != nil {
 		return false, errors.Wrap(err, "loading configuration")
@@ -201,7 +230,7 @@ func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error
 		return false, err
 	}
 
-	if strings.HasPrefix(content, hashPrefix+hash+" -->") {
+	if written == hash {
 		return false, nil
 	}
 
@@ -216,5 +245,5 @@ func Refresh(root, ver string, load func() (*config.Config, error)) (bool, error
 		return false, err
 	}
 
-	return true, nil
+	return true, Register(path)
 }
