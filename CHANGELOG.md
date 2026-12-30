@@ -5,6 +5,14 @@ All notable changes to klaudiush will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.39](https://github.com/smykla-skalski/klaudiush/compare/v1.44.38...v1.44.39) (2026-12-30)
+
+### Bug Fixes
+
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.2 ([#1068](https://github.com/smykla-skalski/klaudiush/issues/1068)) ([7797c3b](https://github.com/smykla-skalski/klaudiush/commit/7797c3b82f7a6006c8c848b0af9b2fa587a4e170))
+* **deps:** update module github.com/onsi/gomega to v1.47.2 ([#1064](https://github.com/smykla-skalski/klaudiush/issues/1064)) ([7cb4012](https://github.com/smykla-skalski/klaudiush/commit/7cb401249c0600cdbc199e4e033c9f57366c5e03))
+* **deps:** update module github.com/onsi/gomega to v1.47.3 ([#1070](https://github.com/smykla-skalski/klaudiush/issues/1070)) ([768bf59](https://github.com/smykla-skalski/klaudiush/commit/768bf591e8d107fe8bbb6f521eb4143b190d4dc0))
+
 ## [1.44.38](https://github.com/smykla-skalski/klaudiush/compare/v1.44.37...v1.44.38) (2026-12-29)
 
 ### Bug Fixes
