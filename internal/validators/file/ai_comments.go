@@ -143,6 +143,10 @@ var aiGoStatement = regexp.MustCompile(
 		`fallthrough|select|switch|if|for|else)\b`,
 )
 
+var aiLuaDocDecl = regexp.MustCompile(
+	`^\s*(function\s+[A-Za-z_][\w.:]*\s*\(|local\s+(function\s+[A-Za-z_]\w*\s*\(|[A-Za-z_]\w*\s*([=,]|$)))`,
+)
+
 // isShebangOrDocMarker reports whether the comment body (marker stripped, not
 // trimmed) is a shebang (#!), a Rust doc comment (///) or a Rust inner doc
 // comment (//!). These sit flush against the marker, so a leading space (an
@@ -348,17 +352,23 @@ func findLeadViolations(
 	metadata := pep723Metadata(lines, docLines, scan, lead)
 
 	state := lead.state
+	luaDepth := lead.luaDepth
 
 	for i, line := range lines {
 		var spans []commentSpan
 
-		spans, state = scanLineComments(line, state, scan.syntax)
+		topLevel := luaDepth == 0
+		if scan.syntax.lua {
+			spans, state = scanLuaLine(line, state, &luaDepth)
+		} else {
+			spans, state = scanLineComments(line, state, scan.syntax)
+		}
 		state = scan.lineStart(state)
 
 		for _, span := range spans {
 			fragment := line[:span.end]
-			doc := isFullLineComment(fragment, span.start) &&
-				precedesDocDecl(docLines, i, scan.goSource)
+			doc := (!scan.syntax.lua || topLevel) && isFullLineComment(fragment, span.start) &&
+				precedesDocDecl(docLines, i, scan)
 
 			directive := lineCommentViolation(fragment, span.start, patterns,
 				strict, allowTestPhaseMarkers, doc, metadata[i])
@@ -489,18 +499,29 @@ func isFullLineComment(line string, idx int) bool {
 // preprocessor directive may sit between a comment and its declaration. A
 // blank line breaks the association (it is no longer a doc comment). In Go
 // a local declaration inside a function body does not count.
-func precedesDocDecl(lines []string, i int, goSource bool) bool {
+func precedesDocDecl(lines []string, i int, scan commentScan) bool {
 	for j := i + 1; j < len(lines); j++ {
 		trimmed := strings.TrimSpace(lines[j])
 		if trimmed == "" {
 			return false
 		}
 
+		if scan.syntax.lua {
+			if strings.HasPrefix(trimmed, "--") {
+				_, size := luaLongBracket(trimmed[2:])
+				if size == 0 {
+					continue
+				}
+			}
+
+			return aiLuaDocDecl.MatchString(lines[j])
+		}
+
 		if strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "#") {
 			continue
 		}
 
-		if goSource && aiGoStatement.MatchString(lines[j]) {
+		if scan.goSource && aiGoStatement.MatchString(lines[j]) {
 			return false
 		}
 

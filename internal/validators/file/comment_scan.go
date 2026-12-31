@@ -658,6 +658,7 @@ type editLead struct {
 	before      []string
 	beforeState stringState
 	noMetadata  bool
+	luaDepth    int
 }
 
 // lineStart returns the state the next line starts in after a line ended in
@@ -808,14 +809,27 @@ func editLeads(content, old string, syntax langSyntax, all bool) []editLead {
 	lineStates := make([]stringState, len(lines))
 	lineOffsets := make([]int, len(lines))
 	topLevel := make([]bool, len(lines))
+	luaDepths := make([]int, len(lines))
 
 	state, offset := stateCode, 0
+	luaDepth := 0
 
 	for i, line := range lines {
 		var idx int
 
 		lineStates[i], lineOffsets[i] = state, offset
-		idx, state = findCommentStart(line, state, syntax)
+		luaDepths[i] = luaDepth
+		if syntax.lua {
+			var spans []commentSpan
+
+			spans, state = scanLuaLine(line, state, &luaDepth)
+			idx = -1
+			if len(spans) > 0 {
+				idx = spans[0].start
+			}
+		} else {
+			idx, state = findCommentStart(line, state, syntax)
+		}
 		topLevel[i] = idx == 0 && lineStates[i] == stateCode
 		offset += len(line) + 1
 	}
@@ -854,6 +868,7 @@ func editLeads(content, old string, syntax langSyntax, all bool) []editLead {
 			),
 			before:      lines[first:li],
 			beforeState: lineStates[first],
+			luaDepth:    luaDepths[li],
 			noMetadata: metadataStart >= 0 &&
 				(last < metadataStart || li > metadataEnd),
 		})

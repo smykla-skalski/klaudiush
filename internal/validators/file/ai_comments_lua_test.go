@@ -56,7 +56,7 @@ var _ = Describe("AICommentValidator in Lua files", func() {
 			Expect(result.Passed).To(BeFalse())
 			Expect(result.Message).To(ContainSubstring(reported))
 		},
-		Entry("line comment", "-- holds the total\nlocal x = 1", "Line 1: -- holds the total"),
+		Entry("line comment", "-- holds the total\nx = 1", "Line 1: -- holds the total"),
 		Entry(
 			"trailing comment",
 			"local n = #items -- holds the total",
@@ -93,7 +93,7 @@ var _ = Describe("AICommentValidator in Lua files", func() {
 			Expect(result.Passed).To(BeFalse())
 			Expect(result.Message).To(ContainSubstring(reported))
 		},
-		Entry("action narration", "-- Set the value\nlocal x = 1", "Line 1: -- Set"),
+		Entry("action narration", "-- Set the value\nx = 1", "Line 1: -- Set"),
 		Entry(
 			"generic narration",
 			"-- This function returns a value\nlocal x = 1",
@@ -113,7 +113,73 @@ var _ = Describe("AICommentValidator in Lua files", func() {
 		Entry("long string after block", `--[[rationale]] print([[ -- Set the value]])`),
 	)
 
-	DescribeTable("uses the file context for edits",
+	DescribeTable(
+		"allows non-generic declaration documentation",
+		func(content string) {
+			for _, v := range []*file.AICommentValidator{strict, filler} {
+				result := v.Validate(context.Background(), writeCtx(content))
+				Expect(result.Passed).To(BeTrue(), result.Message)
+			}
+		},
+		Entry("module local", "-- Cache kept between calls.\nlocal cache = nil"),
+		Entry("uninitialized local", "-- Cache kept between calls.\nlocal cache"),
+		Entry("indented module local", "  -- Cache kept between calls.\n  local cache = nil"),
+		Entry(
+			"after function",
+			"function f()\nend\n-- Cache kept between calls.\nlocal cache = nil",
+		),
+		Entry(
+			"keywords in strings",
+			"local s = 'function if do repeat'\n-- Cache kept between calls.\nlocal cache = nil",
+		),
+		Entry(
+			"keywords in long strings",
+			"local s = [[\nfunction if do repeat\n]]\n-- Cache kept between calls.\nlocal cache = nil",
+		),
+		Entry("multiple locals", "-- Coordinates in catalog space.\nlocal x, y = 0, 0"),
+		Entry("function", "-- Lookup through the cache.\nfunction M.find(name)\nend"),
+		Entry("method", "-- Lookup through the cache.\nfunction M:find(name)\nend"),
+		Entry(
+			"local function",
+			"-- Rebuilt when members change.\nlocal function rebuild(items)\nend",
+		),
+		Entry(
+			"multiline block",
+			"-- Cache kept between calls: building it reads every name,\n-- which is slow on large catalogs.\nlocal cache = nil",
+		),
+	)
+
+	DescribeTable(
+		"keeps non-documentation comments checked",
+		func(content string) {
+			result := strict.Validate(context.Background(), writeCtx(content))
+			Expect(result.Passed).To(BeFalse())
+		},
+		Entry("blank line", "-- Cache kept between calls.\n\nlocal cache = nil"),
+		Entry("generic doc", "-- This function returns a value.\nfunction M.find()\nend"),
+		Entry("body local", "function M.find()\n  -- Set the value\n  local x = 1\nend"),
+		Entry("unindented body local", "function M.find()\n-- Set the value\nlocal x = 1\nend"),
+		Entry(
+			"nested body block",
+			"function M.find()\nif true then\nend\n-- Set the value\nlocal x = 1\nend",
+		),
+		Entry("anonymous function", "local f = function()\n-- Set the value\nlocal x = 1\nend"),
+		Entry(
+			"closing keywords in string",
+			"function f()\nlocal s = 'end until'\n-- Set the value\nlocal x = 1\nend",
+		),
+		Entry(
+			"closing keywords in comment",
+			"function f()\n-- TODO: end until\n-- Set the value\nlocal x = 1\nend",
+		),
+		Entry("body return", "function M.find()\n  -- Return the value\n  return 1\nend"),
+		Entry("trailing", "local cache = nil -- Cache kept between calls.\nlocal other = nil"),
+		Entry("assignment", "-- Set the value\ncache = 1"),
+		Entry("non-Lua declaration", "-- Set the value\nexport value"),
+	)
+
+	DescribeTable(
+		"uses the file context for edits",
 		func(original, old, replacement string, passed bool) {
 			path := filepath.Join(GinkgoT().TempDir(), "preview.lua")
 			Expect(os.WriteFile(path, []byte(original), 0o600)).To(Succeed())
@@ -132,5 +198,33 @@ var _ = Describe("AICommentValidator in Lua files", func() {
 		Entry("after long string closes", "local s = [=[\nold\n", "old", "]=]\n-- Set x", false),
 		Entry("inside quoted line prefix", "local s = \"old\"", "old", "-- Set x", true),
 		Entry("inside line comment", "-- TODO: old", "old", "-- Set x", true),
+		Entry(
+			"doc above unchanged declaration",
+			"-- old\nlocal cache = nil",
+			"-- old",
+			"-- Cache kept between calls.",
+			true,
+		),
+		Entry(
+			"first line of doc block",
+			"-- old\n-- on large catalogs.\nlocal cache = nil",
+			"-- old",
+			"-- Cache kept between calls",
+			true,
+		),
+		Entry(
+			"body comment",
+			"function M.find()\n  -- old\n  local x = 1\nend",
+			"-- old",
+			"-- Set the value",
+			false,
+		),
+		Entry(
+			"unindented body comment",
+			"function M.find()\n-- old\nlocal x = 1\nend",
+			"-- old",
+			"-- Set the value",
+			false,
+		),
 	)
 })

@@ -36,6 +36,10 @@ type commentSpan struct {
 }
 
 func scanLuaComments(line string, state stringState) ([]commentSpan, stringState) {
+	return scanLuaLine(line, state, nil)
+}
+
+func scanLuaLine(line string, state stringState, depth *int) ([]commentSpan, stringState) {
 	var comments []commentSpan
 
 	start := 0
@@ -74,10 +78,28 @@ func scanLuaComments(line string, state stringState) ([]commentSpan, stringState
 			if closing, size := luaLongBracket(line[i:]); size > 0 {
 				state, i = stringState(closing), i+size-1
 			}
+		case luaWordByte(line[i]):
+			start := i
+			for i+1 < len(line) && luaWordByte(line[i+1]) {
+				i++
+			}
+
+			if depth != nil {
+				switch line[start : i+1] {
+				case "function", "if", "do", "repeat":
+					*depth++
+				case "end", "until":
+					*depth = max(0, *depth-1)
+				}
+			}
 		}
 	}
 
 	return comments, state
+}
+
+func luaWordByte(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_'
 }
 
 func scanLuaLong(line string, i int, state stringState) (int, stringState) {
