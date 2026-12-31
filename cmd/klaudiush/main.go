@@ -308,9 +308,7 @@ func (h *hookRun) validate() error {
 
 	// Collect user-only notices (bypass reminder, update availability)
 	notices := collectNotices(bypassPolicy, cfg, ctx, log)
-	if gateNotice != "" && cfg.Output.IsUserMessagesEnabled() {
-		notices = append(notices, gateNotice)
-	}
+	notices = appendRunNotices(notices, cfg.Output, gateNotice, refreshRules(workDir, log))
 
 	if !h.claim() {
 		log.Error("validation finished after the watchdog answered")

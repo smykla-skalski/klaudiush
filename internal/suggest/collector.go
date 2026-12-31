@@ -24,6 +24,7 @@ type SuggestData struct {
 	Secrets  *SecretsRulesData
 	Shell    *ShellRulesData
 	Rules    []CustomRuleData
+	Guards   *GuardRulesData
 	Cascades []CascadeData
 }
 
@@ -94,6 +95,8 @@ type CustomRuleData struct {
 	Validator string
 	Action    string
 	Priority  int
+	When      string
+	Why       string
 }
 
 // CascadeData describes a known failure cascade.
@@ -122,13 +125,18 @@ func Collect(cfg *config.Config, ver string) *SuggestData {
 	data.Secrets = collectSecrets(validators.GetSecrets())
 	data.Shell = collectShell(validators)
 	data.Rules = collectCustomRules(cfg.GetRules())
+	data.Guards = collectGuards(cfg)
 	data.Cascades = collectCascades()
+	sanitize(data)
 
 	return data
 }
 
 func collectCommitRules(git *config.GitConfig) *CommitRulesData {
 	commit := git.Commit
+	if commit != nil && !commit.IsEnabled() {
+		return nil
+	}
 
 	data := &CommitRulesData{
 		RequiredFlags:      []string{"-s", "-S"},
@@ -211,6 +219,10 @@ func collectCommitRules(git *config.GitConfig) *CommitRulesData {
 }
 
 func collectPushRules(git *config.GitConfig) *PushRulesData {
+	if git.Push != nil && !git.Push.IsEnabled() {
+		return nil
+	}
+
 	data := &PushRulesData{
 		AllowedRemotePriority: []string{"origin", "upstream"},
 		RequireTracking:       true,
@@ -237,6 +249,10 @@ func collectPushRules(git *config.GitConfig) *PushRulesData {
 }
 
 func collectBranchRules(git *config.GitConfig) *BranchRulesData {
+	if git.Branch != nil && !git.Branch.IsEnabled() {
+		return nil
+	}
+
 	data := &BranchRulesData{
 		RequireType:       true,
 		ValidTypes:        config.DefaultValidBranchTypes,
@@ -268,6 +284,10 @@ func collectBranchRules(git *config.GitConfig) *BranchRulesData {
 }
 
 func collectPRRules(git *config.GitConfig) *PRRulesData {
+	if git.PR != nil && !git.PR.IsEnabled() {
+		return nil
+	}
+
 	data := &PRRulesData{
 		TitleMaxLength:     config.DefaultTitleMaxLength,
 		RequireBody:        true,
@@ -434,6 +454,10 @@ func collectSecrets(secrets *config.SecretsConfig) *SecretsRulesData {
 	}
 
 	s := secrets.Secrets
+	if !s.IsEnabled() {
+		return nil
+	}
+
 	data.UseGitleaks = s.IsUseGitleaksEnabled()
 	data.BlockOnDetection = s.IsBlockOnDetectionEnabled()
 	data.AllowListCount = len(s.AllowList)
@@ -444,7 +468,8 @@ func collectSecrets(secrets *config.SecretsConfig) *SecretsRulesData {
 func collectShell(validators *config.ValidatorsConfig) *ShellRulesData {
 	data := &ShellRulesData{}
 
-	if validators.Shell == nil || validators.Shell.Backtick == nil {
+	if validators.Shell == nil || validators.Shell.Backtick == nil ||
+		!validators.Shell.Backtick.IsEnabled() {
 		return data
 	}
 
@@ -454,7 +479,7 @@ func collectShell(validators *config.ValidatorsConfig) *ShellRulesData {
 }
 
 func collectCustomRules(rules *config.RulesConfig) []CustomRuleData {
-	if rules == nil || len(rules.Rules) == 0 {
+	if rules == nil || !rules.IsEnabled() || len(rules.Rules) == 0 {
 		return nil
 	}
 
@@ -480,6 +505,8 @@ func collectCustomRules(rules *config.RulesConfig) []CustomRuleData {
 			Validator: validatorType,
 			Action:    action,
 			Priority:  rule.Priority,
+			When:      describeMatch(rule.Match),
+			Why:       describeWhy(rule),
 		})
 	}
 

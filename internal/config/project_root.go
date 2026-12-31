@@ -48,6 +48,46 @@ func ResolveProjectRootWithDirs(homeDir, workDir string) (string, error) {
 	return baseDir, nil
 }
 
+// ResolveRulesRoot returns the directory that holds the generated rules file:
+// the git repository root, or the project root outside a repository. A config
+// shared by several repositories does not move the file out of them.
+func ResolveRulesRoot(workDir string) (string, error) {
+	baseDir, err := resolveBaseWorkDir(workDir)
+	if err != nil {
+		return "", err
+	}
+
+	if gitRoot := resolveGitProjectRoot(baseDir); gitRoot != "" {
+		return gitRoot, nil
+	}
+
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return "", errors.Wrap(err, "getting home directory")
+	}
+
+	root, err := ResolveProjectRootWithDirs(homeDir, baseDir)
+	if err != nil {
+		return "", err
+	}
+
+	// A legacy ~/.klaudiush config is not a project: writing rules into the
+	// home directory would give them to every project below it.
+	if sameDir(root, homeDir) {
+		return baseDir, nil
+	}
+
+	return root, nil
+}
+
+// sameDir reports whether two spellings name one directory.
+func sameDir(a, b string) bool {
+	first, firstErr := os.Stat(a)
+	second, secondErr := os.Stat(b)
+
+	return firstErr == nil && secondErr == nil && os.SameFile(first, second)
+}
+
 func resolveBaseWorkDir(workDir string) (string, error) {
 	if workDir == "" {
 		cwd, err := os.Getwd()

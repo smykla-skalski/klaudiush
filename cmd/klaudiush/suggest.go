@@ -3,10 +3,12 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/cockroachdb/errors"
 	"github.com/spf13/cobra"
 
+	internalconfig "github.com/smykla-skalski/klaudiush/internal/config"
 	"github.com/smykla-skalski/klaudiush/internal/suggest"
 )
 
@@ -24,8 +26,14 @@ var suggestCmd = &cobra.Command{
 This gives Claude Code upfront knowledge of conventions, avoiding trial-and-error
 validation failures.
 
+Without --output it also adds one line that loads the file to AGENTS.md,
+creating it when missing, and to CLAUDE.md, CLAUDE.local.md,
+.claude/CLAUDE.md and GEMINI.md when they exist.
+Hooks refresh a KLAUDIUSH.md in the repository root when the configuration
+changes, only if suggest wrote it on this machine.
+
 Examples:
-  klaudiush suggest                    # Write KLAUDIUSH.md to current directory
+  klaudiush suggest                    # Write KLAUDIUSH.md and include it
   klaudiush suggest --dry-run          # Print to stdout without writing
   klaudiush suggest --check            # Check if KLAUDIUSH.md is up-to-date
   klaudiush suggest --output path.md   # Write to custom path`,
@@ -53,7 +61,7 @@ func init() {
 		&suggestOutput,
 		"output",
 		"",
-		"Output file path (default: ./KLAUDIUSH.md)",
+		"Output file path (default: KLAUDIUSH.md in the repository root)",
 	)
 }
 
@@ -64,9 +72,19 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 	}
 
 	// Determine output path
-	outputPath := suggestOutput
+	root, outputPath := "", suggestOutput
 	if outputPath == "" {
-		outputPath = "KLAUDIUSH.md"
+		root, err = internalconfig.ResolveRulesRoot("")
+		if err != nil {
+			return errors.Wrap(err, "resolving project root")
+		}
+
+		outputPath = filepath.Join(root, suggest.DefaultFileName)
+
+		cfg, err = loadRulesConfig(root)
+		if err != nil {
+			return err
+		}
 	}
 
 	gen := suggest.NewGenerator(cfg, version)
@@ -76,27 +94,41 @@ func runSuggest(cmd *cobra.Command, _ []string) error {
 		return runSuggestCheck(gen, outputPath)
 	}
 
-	// Generate content
-	content, err := gen.Generate()
-	if err != nil {
-		return errors.Wrap(err, "generating KLAUDIUSH.md")
-	}
-
 	// Dry-run mode: print to stdout
 	if suggestDryRun {
+		content, genErr := gen.Generate()
+		if genErr != nil {
+			return errors.Wrap(genErr, "generating KLAUDIUSH.md")
+		}
+
 		fmt.Print(content)
 
 		return nil
 	}
 
-	// Write file
-	if err := gen.WriteFile(outputPath, content); err != nil {
-		return errors.Wrap(err, "writing KLAUDIUSH.md")
+	if err = gen.Apply(outputPath); err != nil {
+		return errors.Wrapf(err, "writing %s", outputPath)
 	}
 
 	fmt.Printf("Generated %s\n", outputPath)
 
-	return nil
+	// Only a KLAUDIUSH.md is ever refreshed, however it was asked for.
+	if filepath.Base(outputPath) == suggest.DefaultFileName {
+		if err = suggest.Register(outputPath); err != nil {
+			return errors.Wrap(err, "recording the rules file for refresh")
+		}
+	}
+
+	if suggestOutput != "" {
+		return nil
+	}
+
+	changed, err := gen.Include(root)
+	for _, name := range changed {
+		fmt.Printf("Included %s from %s\n", suggest.DefaultFileName, name)
+	}
+
+	return errors.Wrap(err, "including the rules file")
 }
 
 func runSuggestCheck(gen *suggest.Generator, outputPath string) error {

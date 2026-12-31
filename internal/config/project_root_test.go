@@ -75,3 +75,58 @@ var _ = Describe("ResolveProjectRoot", func() {
 		Expect(root).To(Equal(workDir))
 	})
 })
+
+var _ = Describe("ResolveRulesRoot", func() {
+	resolve := func(path string) string {
+		resolved, err := filepath.EvalSymlinks(path)
+		Expect(err).NotTo(HaveOccurred())
+
+		return resolved
+	}
+
+	It("returns the repository root even under a shared parent config", func() {
+		parent := GinkgoT().TempDir()
+		repo := filepath.Join(parent, "repo")
+		Expect(os.MkdirAll(filepath.Join(repo, "sub"), 0o700)).To(Succeed())
+		Expect(os.MkdirAll(filepath.Join(parent, ProjectConfigDir), 0o700)).To(Succeed())
+
+		_, err := gogit.PlainInit(repo, false)
+		Expect(err).NotTo(HaveOccurred())
+
+		root, err := ResolveRulesRoot(filepath.Join(repo, "sub"))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resolve(root)).To(Equal(resolve(repo)))
+	})
+
+	It("does not move to the home directory for a config kept there", func() {
+		home := GinkgoT().TempDir()
+		GinkgoT().Setenv("HOME", home)
+		Expect(os.MkdirAll(filepath.Join(home, ProjectConfigDir), 0o700)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(home, ProjectConfigDir, ProjectConfigFile), nil, 0o600)).
+			To(Succeed())
+
+		// With an XDG global config the legacy file counts as a project one.
+		GinkgoT().Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+		global := filepath.Join(home, ".config", "klaudiush")
+		Expect(os.MkdirAll(global, 0o700)).To(Succeed())
+		Expect(os.WriteFile(filepath.Join(global, ProjectConfigFile), nil, 0o600)).To(Succeed())
+
+		dir := filepath.Join(home, "scratch")
+		Expect(os.MkdirAll(dir, 0o700)).To(Succeed())
+
+		root, err := ResolveRulesRoot(dir)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resolve(root)).To(Equal(resolve(dir)))
+	})
+
+	It("keeps the directory itself outside a repository", func() {
+		home := GinkgoT().TempDir()
+		GinkgoT().Setenv("HOME", home)
+		dir := filepath.Join(home, "plain")
+		Expect(os.MkdirAll(dir, 0o700)).To(Succeed())
+
+		root, err := ResolveRulesRoot(dir)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resolve(root)).To(Equal(resolve(dir)))
+	})
+})

@@ -15,6 +15,10 @@ klaudiush completion fish         # generate fish completion
 klaudiush completion zsh          # generate zsh completion
 klaudiush completion powershell   # generate powershell completion
 
+# Suggest (rules for agents, refreshed by hooks, see docs/SUGGEST_GUIDE.md)
+./bin/klaudiush suggest                        # write KLAUDIUSH.md, include it from AGENTS.md
+./bin/klaudiush suggest --check                # exit 1 if stale
+
 # Init (interactive setup wizard, creates config.toml + registers hooks)
 ./bin/klaudiush init                           # project config + hooks
 ./bin/klaudiush init --global                  # global config + hooks
@@ -306,6 +310,10 @@ Opt-in `[protection]` and `[mcp_trust]` (both off by default; `PolicyValidatorFa
 ### Outcome Metrics (`internal/metrics/`, `cmd/klaudiush/metrics.go`, `cmd/klaudiush/metrics_hook.go`)
 
 `[metrics]` on by default. After the response is written, `hookRun.recordMetrics` appends one JSONL record to `xdg.MetricsFile()` under `filelock` (250ms timeout; a failure only drops the sample). The class comes from the written response (`hookresponse.Stops`) and the event: a stop before the tool is `prevented`, at a completion gate `held`; after a tool, or when the response could not stop, `advisory`. Records carry codes, `token`-sanitized validator/event names, HMAC-salted session/resource keys, `dispatcher.Outcome.Checks` (repair detection) and `Timings`; never commands, messages, paths or session IDs. Size cap rotates into one `.1` backup. `metrics.Summarize` replays records to follow violations (session, validator, resource, code) to repair. `klaudiush doctor --category metrics`. See `docs/METRICS_GUIDE.md`.
+
+### Rules File (`internal/suggest/`, `cmd/klaudiush/suggest_refresh.go`)
+
+`Collect` reads enabled validators, custom rules and guards; a new blocking feature needs an entry there and in `template.go`. `sync.go` adds the `@KLAUDIUSH.md` include line. Every hook run calls `Refresh` for the generated `KLAUDIUSH.md` in the repository root, only when `registry.go` recorded that `suggest` wrote it on this machine; it loads no config otherwise, waits at most 500ms and only reports failures. See `docs/SUGGEST_GUIDE.md`.
 
 ## Hook output
 
