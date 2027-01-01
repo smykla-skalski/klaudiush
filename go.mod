@@ -16,7 +16,7 @@ require (
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-viper/mapstructure/v2 v2.6.0
 	github.com/google/go-github/v92 v92.0.0
-	github.com/google/go-github/v93 v93.0.0
+	github.com/google/go-github/v94 v94.0.0
 	github.com/google/go-github/v94 v94.0.0
 	github.com/hako/durafmt v0.0.0-20210608085754-5c1018a4e16b
 	github.com/invopop/jsonschema v0.14.0
